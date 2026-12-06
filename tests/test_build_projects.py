@@ -109,3 +109,23 @@ def test_import_ldraw_resolves_embedded_submodel_counts(tmp_path, monkeypatch):
         assert build_projects.import_model(db, model, '.mpd') == [(item_ids(catalogue)['3004'], colour_ids(catalogue)['4'], 2)]
         with pytest.raises(ValueError, match='missing LDraw files'):
             build_projects.import_model(db, model.replace(b'3004.dat', b'9999999.dat'), '.mpd')
+
+
+def test_bin_label_page_opens_a_pick_list_for_that_bin(client, coll, world):
+    token = csrf(client)
+    red_bin = coll.storage('Pick bin red')
+    white_bin = coll.storage('Pick bin white')
+    coll.sql("UPDATE stock SET storage_id=? WHERE kind='part' AND color_id=?", (red_bin, world.red))
+    coll.sql("UPDATE stock SET storage_id=? WHERE kind='part' AND color_id=?", (white_bin, world.white))
+    plan = client.post('/build-plans', data={'csrf_token': token, 'name': 'Two bins',
+                                            'parts': 'Part,Color,Quantity\n3001,4,1\n3023,15,1\n'})
+    storage = BeautifulSoup(client.get(f'/workbench/storage/{red_bin}').data, 'html.parser')
+    link = storage.find('a', string='Build picks in this bin')['href']
+    overview = BeautifulSoup(client.get(link).data, 'html.parser')
+    href = overview.find('a', string='Two bins')['href']
+    assert href.startswith(plan.headers['Location'])
+    page = BeautifulSoup(client.get(href).data, 'html.parser')
+    assert [h.get_text(strip=True) for h in page.select('.build-project-panel h2')] == ['Pick bin red']
+    pick = page.select_one('input[name=stock_id]')['value']
+    response = client.post(href, data={'csrf_token': token, 'action': 'pick', 'stock_id': pick, 'quantity': 1})
+    assert response.headers['Location'] == href
