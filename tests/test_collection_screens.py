@@ -356,7 +356,7 @@ def test_review_collection_controls_and_source_disclosure(world, coll, client):
     assert len(soup.select('[data-bc-search]')) == 1
     assert soup.select_one('[data-bc-panel] [data-bc-group]')
     assert soup.select_one('[data-bc-sort-panel] [data-bc-direction]')
-    assert soup.select_one('[data-bc-view=grid]').get_text(strip=True) == 'Drawers'
+    assert soup.select_one('[data-bc-view=grid]').get_text(strip=True) == 'Gallery'
     coll.prop(world.keep, 'source_modified_at', 'Recorded timestamp', source='rebrickable')
     coll.prop(world.keep, 'name', 'Alternative name', source='rebrickable')
     coll.tag('copy', world.copy_a, world.box)

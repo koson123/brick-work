@@ -20,19 +20,21 @@ def names(page):
 
 def test_the_list_ranks_the_sets_and_selects_the_first(client, world):
     page = soup(client)
-    assert page.select_one('h1').get_text() == 'Build Scout'
-    assert names(page) == ['1000-1 Syn Castle Keep', '1000-2 Syn Castle Gate']
-    first = page.select_one('a.bs-row')
-    assert first['aria-current'] == 'true' and 'is-selected' in first['class'] and first['href'] == f'/workbench/build-scout/{world.keep}?scan=1'
-    assert first['data-select'] == f'{PATH}?scan=1&set={world.keep}'
-    assert first.select_one('.bartxt').get_text(' ', strip=True) == '6 of 6 · 100 %' and '6 parts' in first.get_text()      # the frame's bar line (#499)
-    assert '1 of 2 figures missing' in first.select_one('.bs-missing').get_text()
+    assert page.select_one('h1').get_text() == 'What can I build?'
+    assert names(page) == ['1000-2 Syn Castle Gate', '1000-1 Syn Castle Keep']
+    first, second = page.select('a.bs-row')
+    assert first['aria-current'] == 'true' and 'is-selected' in first['class']
+    assert first['href'] == f'/workbench/build-scout/{world.gate}?scan=1'
+    assert first['data-select'] == f'{PATH}?scan=1&set={world.gate}'
+    assert first.select_one('.bs-ready').get_text() == 'Ready to build'
+    assert second.select_one('.bs-ready') is None
+    assert second.select_one('.bartxt').get_text(' ', strip=True) == '6 of 6 · 100 %'
+    assert '1 of 2 figures missing' in second.select_one('.bs-missing').get_text()
     cap = page.select_one('.cap2').get_text()
     assert cap.startswith('2 of 3 sets · 12 loose pieces counted') and 'swaps listed in the set, never in the %' in cap
     panel = page.select_one('[data-bs-panel]')
-    assert panel['data-set'] == str(world.keep) and 'bs-aside' in panel['class']
-    assert 'Figures: 1 of 2 in stock' in panel.get_text() and panel.select_one('[data-bs-build]') and panel.select_one('[data-bs-wish]')
-    assert panel.select_one('a[href*="missing.xml"]')['href'].startswith(f'{PATH}/{world.keep}/missing.xml')
+    assert panel['data-set'] == str(world.gate) and 'bs-aside' in panel['class']
+    assert panel.select_one('[data-bs-build]') and panel.select_one('[data-bs-wish]')
 
 
 def test_opening_build_scout_starts_no_scan(client, world, monkeypatch):
@@ -47,7 +49,7 @@ def test_opening_build_scout_starts_no_scan(client, world, monkeypatch):
     row = page.select_one('form.bs-filters button.bs-start-btn')
     assert row and row['type'] == 'submit'      # submits the typed filters with scan=1, also without the script
     assert page.select_one('.bs-start a.bs-scan')['href'] == f'{PATH}?scan=1'
-    assert page.select_one('.bs-start h2').get_text(strip=True) == 'No scan yet' and 'Set your filters, then start a scan.' in page.select_one('.bs-start p').get_text()
+    assert page.select_one('.bs-start h2').get_text(strip=True) == 'No scan yet' and 'Compare your loose parts and minifigures' in page.select_one('.bs-start p').get_text()
     assert [b.get_text(strip=True) for b in page.select('.bs-fields > button')] == ['Start scan']      # no Apply button before a scan
 
 
@@ -56,13 +58,13 @@ def test_the_scan_button_starts_the_scan(client, world):
     href = soup(client, PATH).select_one('a[data-bs-scan]')['href']
     assert soup(client, f'{PATH}?lot={world.bag}').select_one('a.bs-row')      # a link that already names a source scans, as before
     page = soup(client, href)
-    assert names(page) == ['1000-1 Syn Castle Keep', '1000-2 Syn Castle Gate'] and page.select_one('[data-bs-scan]') is None
+    assert names(page) == ['1000-2 Syn Castle Gate', '1000-1 Syn Castle Keep'] and page.select_one('[data-bs-scan]') is None
     assert all('scan=1' in a['href'] for a in page.select('a.bs-row'))
 
 
 def test_the_set_asked_for_is_the_one_selected(client, world):
-    page = soup(client, f'{PATH}?scan=1&set={world.gate}')
-    assert page.select_one('[data-bs-panel]')['data-set'] == str(world.gate)
+    page = soup(client, f'{PATH}?scan=1&set={world.keep}')
+    assert page.select_one('[data-bs-panel]')['data-set'] == str(world.keep)
     assert [a.has_attr('aria-current') for a in page.select('a.bs-row')] == [False, True]
 
 
@@ -93,12 +95,12 @@ def test_nothing_reaching_the_minimum_and_no_stock_say_so(client, coll, world):
     page = soup(client, f'{PATH}?scan=1&min_percent=100&max_missing=0&year_from=2100')
     assert 'No set reaches 100% of its parts' in page.select_one('.bs-empty').get_text() and page.select_one('[data-bs-panel]') is None
     coll.sql('UPDATE stock SET archived_at=? WHERE kind IN (?, ?)', ('2026-11-01T00:00:00Z', 'part', 'minifigure'))
-    assert 'No loose parts to count yet' in soup(client).select_one('.bs-empty').get_text()
+    assert 'No usable parts to count yet' in soup(client).select_one('.bs-empty').get_text()
 
 
 def test_the_set_page_shows_the_panel_alone_with_a_way_back(client, world):
     page = soup(client, f'{PATH}/{world.keep}?min_percent=0')
-    assert page.select_one('.crumb a').get_text() == '‹ Build Scout' and page.select_one('.crumb a')['href'].startswith(PATH) and not page.select('a.bs-row')
+    assert page.select_one('.crumb a').get_text() == '‹ What can I build?' and page.select_one('.crumb a')['href'].startswith(PATH) and not page.select('a.bs-row')
     panel = page.select_one('[data-bs-panel]')
     assert 'bs-aside' not in panel['class'] and panel.select_one('h1').get_text(' ', strip=True) == '1000-1 Syn Castle Keep'
     assert page.select_one('#bw-build-scout')['data-build-url'] == f'{PATH}/{world.keep}/build'
@@ -121,7 +123,7 @@ def test_the_jump_search_finds_build_scout(client, world):
 
 def test_a_read_only_instance_has_no_build_it_and_no_wishlist_button(client, world, monkeypatch):
     monkeypatch.setattr('brickwork.api.read_only', lambda: True)
-    panel = soup(client).select_one('[data-bs-panel]')
+    panel = soup(client, f'{PATH}?scan=1&set={world.keep}').select_one('[data-bs-panel]')
     assert panel.select_one('[data-bs-build]') is None and panel.select_one('[data-bs-wish]') is None
     assert panel.select_one('a[href*="missing.xml"]') is not None                           # the export is a read
 
