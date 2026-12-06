@@ -28,7 +28,7 @@
 {% set usable = p.parts_available + p.figures_available %}
 <div class="bs-actions" data-bs-actions>
 {% if not read_only and not src.copies %}<button type="button" class="btn bs-build" data-bs-build {% if p.nested or not usable %}disabled{% endif %}>Build it · make a copy</button>{% endif %}
-<div class="bs-secondary"><a class="btn sec sm" href="{{ url_for('web.bw_collection_item', item_id=p.set_item_id) }}">Set details &amp; instructions</a>{% if not read_only %}<button type="button" class="btn sec sm" data-bs-wish>Add to wishlist</button>{% endif %}{% if p.missing_parts or p.missing_figures %}<a class="btn sec sm" href="{{ url_for('web.bw_build_scout_xml', item_id=p.set_item_id) }}{% set q = query(src) %}{% if q %}?{{ q }}{% endif %}" download>Missing parts · XML</a>{% endif %}</div>
+<div class="bs-secondary">{% if not src.copies and not p.nested %}<a class="btn sec sm" href="{{ url_for('web.bw_build_project_preview', item_id=p.set_item_id, lot=src.lots, storage=src.storages, loose='1' if src.loose else '0') }}">Open pick list</a>{% endif %}<a class="btn sec sm" href="{{ url_for('web.bw_collection_item', item_id=p.set_item_id) }}">Set details &amp; instructions</a>{% if not read_only %}<button type="button" class="btn sec sm" data-bs-wish>Add to wishlist</button>{% endif %}{% if p.missing_parts or p.missing_figures %}<a class="btn sec sm" href="{{ url_for('web.bw_build_scout_xml', item_id=p.set_item_id) }}{% set q = query(src) %}{% if q %}?{{ q }}{% endif %}" download>Missing parts · XML</a>{% endif %}</div>
 </div>
 {% if src.copies %}<p class="bs-help">This preview includes parts from your selected sets.</p>{% elif not read_only %}<p class="bs-help">{% if p.nested %}This set is made of other sets, and Build it does not handle those yet.{% elif not usable %}The chosen stock holds nothing this set needs.{% else %}Build it moves the {{ p.parts_available }} matching piece{{ '' if p.parts_available == 1 else 's' }}{% if p.figures_available %} and {{ p.figures_available }} figure{{ '' if p.figures_available == 1 else 's' }}{% endif %} out of loose stock into a new copy, as one step you can undo.{% endif %}</p>{% endif %}
 <p class="bs-message" data-bs-message role="status" aria-live="polite"></p>
@@ -47,7 +47,7 @@
 <div>
 <div class="lbl">Workbench · Build Scout</div>
 <h1>What can I build?</h1>
-<p>Find complete builds and see what you’re missing for the rest.</p>
+<p>Find complete builds and see what you’re missing for the rest.</p><a href="{{ url_for('web.bw_build_projects') }}">Build plans and custom builds</a>
 </div>
 </div>
 {% if error %}<p class="notice" role="status">{{ error }}</p>{% endif %}

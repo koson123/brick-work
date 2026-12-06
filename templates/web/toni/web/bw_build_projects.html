@@ -1,0 +1,103 @@
+{% extends 'web/toni/base.html' %}
+{% block title %} · {{ plan.name if plan else 'Build plans' }}{% endblock %}
+{% block page_assets %}<link rel="stylesheet" href="{{ bw_static('web/toni/bw-build-projects.css') }}">{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}
+{% macro art(line) %}
+  {% if line.image %}<img {{ bw_picture_attrs(line.image, '64px') }} loading="lazy" alt="">
+  {% elif line.catalogue_image %}<img src="{{ line.catalogue_image }}" referrerpolicy="no-referrer" loading="lazy" alt="">
+  {% endif %}
+{% endmacro %}
+{% block main %}
+<div class="build-project">
+<nav class="build-project-links" aria-label="Build">
+  <a href="{{ url_for('web.bw_build_scout') }}">Find a build</a>
+  <a href="{{ url_for('web.bw_build_projects') }}"{% if not plan %} aria-current="page"{% endif %}>Build plans</a>
+</nav>
+{% if not plan %}
+<header><h1>Build plans</h1></header>
+{% if projects %}
+<form action="{{ url_for('web.bw_build_shopping') }}" class="build-project-panel">
+  <h2>Saved builds</h2>
+  <ul class="build-project-list">
+  {% for entry in projects %}
+    <li>{% if entry.status == 'active' %}<input type="checkbox" name="plan" value="{{ entry.id }}" aria-label="Include {{ entry.name }} in the shopping list">{% endif %}
+      <a href="{{ url_for('web.bw_build_project', identifier=entry.id) }}">{{ entry.name }}</a>
+      <span>{{ 'In progress' if entry.status == 'active' else entry.status|capitalize }}{% if not entry.item_id %} · Custom build{% endif %}</span>
+    </li>
+  {% endfor %}
+  </ul>
+  {% if projects|selectattr('status', 'equalto', 'active')|list %}<button class="button">Export missing parts (BrickLink XML)</button>{% endif %}
+</form>
+{% else %}<p>Open a set in Build to preview a pick list, or import a custom build below.</p>{% endif %}
+{% if can_edit %}<details class="build-project-panel">
+  <summary>Import a custom build</summary>
+  <form method="post" enctype="multipart/form-data" class="build-project-form">
+    {{ token() }}
+    <label>Build name <input name="name" maxlength="200" required></label>
+    <label>Parts CSV or LDraw model <input type="file" name="parts_file" accept=".csv,.ldr,.mpd"></label>
+    <details><summary>Paste a CSV instead</summary><label>Parts list<textarea name="parts" placeholder="Part,Color,Quantity"></textarea></label></details>
+    <p>Use a Rebrickable parts CSV, or an LDraw model with a local parts library and catalog mappings.</p>
+    <button class="button">Import and reserve available parts</button>
+  </form>
+</details>{% endif %}
+{% else %}
+<header class="build-project-head">
+  <div><h1>{{ plan.name }}</h1><p>{{ {'preview':'Pick list preview','active':'Reserved pick list','complete':'Completed build','cancelled':'Cancelled build','disassembled':'Disassembled build'}[plan.status] }}</p></div>
+  {% if plan.status == 'preview' and can_edit %}
+  <form method="post">
+    {{ token() }}
+    {% for lot in plan.sources.lots %}<input type="hidden" name="lot" value="{{ lot }}">{% endfor %}
+    {% for storage in plan.sources.storages %}<input type="hidden" name="storage" value="{{ storage }}">{% endfor %}
+    {% if plan.sources.loose %}<input type="hidden" name="loose" value="1">{% endif %}
+    <button class="button">Reserve available pieces</button>
+  </form>
+  {% endif %}
+</header>
+{% if plan.status in ['active', 'preview'] %}
+{% for (location, storage_id), lines in detail.groups.items() %}
+<section class="build-project-panel">
+<h2>{% if storage_id %}<a href="{{ url_for('web.bw_storages', identifier=storage_id) }}">{{ location }}</a>{% else %}{{ location }}{% endif %}</h2>
+<ul class="build-project-list">
+{% for line in lines %}
+<li class="build-project-line">
+  <div class="build-project-art">{{ art(line) }}</div>
+  <div><strong>{{ line.name or line.number_text }}</strong>
+  <p>{{ line.color_name ~ ' · ' if line.color_name else '' }}{{ line.quantity }} to pull{% if line.lot_name %} · {{ line.lot_name }}{% endif %}</p></div>
+  {% if plan.status == 'active' and can_edit %}
+  <form method="post" class="build-project-pick">
+    {{ token() }}<input type="hidden" name="action" value="pick"><input type="hidden" name="stock_id" value="{{ line.id }}">
+    <label><span>Picked</span><input name="quantity" type="number" min="0" max="{{ line.quantity }}" value="{{ line.picked }}" aria-label="Picked {{ line.name or line.number_text }}"></label>
+    <button class="button">Save</button>
+    {% if line.picked < line.quantity %}<button class="button" type="submit" name="all" value="{{ line.quantity }}">Pick all</button>{% endif %}
+  </form>
+  {% endif %}
+</li>
+{% endfor %}
+</ul>
+</section>
+{% endfor %}
+{% if detail.missing %}
+<section class="build-project-panel">
+<h2>Still missing</h2>
+<ul class="build-project-list">
+{% for line in detail.missing %}
+<li class="build-project-line"><div class="build-project-art">{{ art(line) }}</div><div><strong>{{ line.name or line.number_text }}</strong><p>{{ line.color_name ~ ' · ' if line.color_name else '' }}{{ line.quantity }} missing</p></div></li>
+{% endfor %}
+</ul>
+{% if plan.status == 'active' %}<a href="{{ url_for('web.bw_build_shopping', plan=plan.id) }}">Export these missing parts</a>{% endif %}
+</section>
+{% endif %}
+{% if plan.status == 'active' and can_edit %}
+<form method="post" class="build-project-actions">{{ token() }}
+  <button class="button" name="action" value="finish"{% if not detail.ready %} disabled{% endif %}>Finish build</button>
+  <button class="button" name="action" value="refresh">Refresh reservation</button>
+  <button class="button" name="action" value="cancel">Cancel and release pieces</button>
+</form>
+{% endif %}
+{% elif plan.status == 'complete' %}
+{% if plan.copy_id %}<a href="{{ url_for('web.bw_collection_item', item_id=plan.item_id, copy=plan.copy_id) }}">Open set copy</a>
+{% elif can_edit %}<form method="post">{{ token() }}<button class="button" name="action" value="take_apart">Take apart and return pieces to loose stock</button></form>{% endif %}
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

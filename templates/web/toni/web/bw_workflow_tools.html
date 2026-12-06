@@ -1,0 +1,17 @@
+{% extends 'web/toni/base.html' %}
+{% block title %} · Tools{% endblock %}
+{% block page_assets %}<link rel="stylesheet" href="{{ bw_static('web/toni/bw-build-projects.css') }}">{% endblock %}
+{% block main %}
+<div class="build-project"><h1>Tools</h1>
+<section class="build-project-panel"><h2>Organize your bricks</h2>
+<ul class="build-project-list">
+<li><a href="{{ url_for('web.bw_what_is_this') }}">Identify a piece from a photo</a></li>
+{% if not config.get('HIDE_ALL_STORAGES') %}<li><a href="{{ url_for('web.bw_storages') }}">Storage bins and QR labels</a></li>{% endif %}
+</ul></section>
+{% for group, links in toni_navigation if group != 'Collection' %}
+<section class="build-project-panel"><h2>{{ group }}</h2><ul class="build-project-list">
+{% for link in links if link.title not in ('Add', 'Build Scout', 'Storage') %}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{% endfor %}
+</ul></section>
+{% endfor %}
+</div>
+{% endblock %}

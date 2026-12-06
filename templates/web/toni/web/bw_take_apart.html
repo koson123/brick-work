@@ -1,0 +1,19 @@
+{% extends 'web/toni/base.html' %}
+{% block title %} · Take apart {{ preview.name }}{% endblock %}
+{% block page_assets %}<link rel="stylesheet" href="{{ bw_static('web/toni/bw-build-projects.css') }}">{% endblock %}
+{% block main %}
+<div class="build-project">
+<a href="{{ url_for('web.bw_collection_item', item_id=preview.item_id, copy=preview.id) }}">Back to {{ preview.name }}</a>
+<h1>Take apart {{ preview.name }}</h1>
+<p>{{ preview.copy_label }} will be archived and the pieces listed below will go back to loose inventory.</p>
+{% if can_edit %}<form method="post" class="build-project-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Return pieces to <select name="storage_id"><option value="">No storage assigned</option>{% for storage in storages %}<option value="{{ storage.id }}">{{ storage.name }}</option>{% endfor %}</select></label>
+  <button class="button">Confirm and return pieces</button>
+</form>{% endif %}
+<section class="build-project-panel">
+<h2>Pieces to return</h2>
+<ul class="build-project-list">{% for line in preview.lines %}<li><strong>{{ line.quantity }} × {{ line.name or line.number_text }}</strong><span>{{ line.color_name ~ ' · ' if line.color_name else '' }}{{ line.condition|capitalize }}</span></li>{% else %}<li>No pieces are recorded as present.</li>{% endfor %}</ul>
+</section>
+</div>
+{% endblock %}
