@@ -665,7 +665,7 @@ def _depth_error(chain: list[str]) -> ValueError:
     return ValueError(f"sub-model nesting deeper than {MAX_DEPTH}: {path}")
 
 
-def build_tree(loader: Loader, main_parsed: Parsed) -> Node:
+def build_tree(loader: Loader, main_parsed: Parsed, *, max_nodes: int = MAX_NODES) -> Node:
     """Build the hierarchy of non-primitive groups in subobject order."""
     nodes = 0
     root_key = normalize_sub_name(main_parsed.name) if main_parsed.name else None
@@ -682,8 +682,8 @@ def build_tree(loader: Loader, main_parsed: Parsed) -> Node:
         if depth > MAX_DEPTH:
             raise _depth_error(stack)
         nodes += 1
-        if nodes > MAX_NODES:
-            raise ValueError(f"Model exceeds MAX_NODES cap ({MAX_NODES})")
+        if nodes > max_nodes:
+            raise ValueError(f"Model exceeds MAX_NODES cap ({max_nodes})")
         node = Node()
         node.parent = parent
         node.file = fname
@@ -824,7 +824,7 @@ class Model:
     loader: Optional[Loader] = field(default=None, repr=False, compare=False)
 
 
-def load(model_path: str | Path, library_dir: str | Path) -> Model:
+def load(model_path: str | Path, library_dir: str | Path, *, max_nodes: int = MAX_NODES) -> Model:
     """Load an LDraw .ldr or .mpd model into its instance table.
 
     `matrix` in each `Model.inst` entry is a `(4, 4)` `numpy.float64` array.
@@ -834,7 +834,7 @@ def load(model_path: str | Path, library_dir: str | Path) -> Model:
     text = read_ldraw_text(model_file)
     loader = Loader(library_dir)
     main = loader.set_model_text(text, model_file.name)
-    root = build_tree(loader, main)
+    root = build_tree(loader, main, max_nodes=max_nodes)
     compute_steps(root)
     parts, subs, places, inst = list_instances(root, root_matrix())
     max_step = max((row[2] for row in inst), default=0)
