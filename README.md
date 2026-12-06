@@ -35,6 +35,14 @@
 
 ## Roadmap preview: your sets in 3D
 
+This branch can display locally installed LDraw models. From the Brick Work media root, extract the
+[LDraw parts library](https://www.ldraw.org/parts/latest-parts.html) so its configuration is at
+`data/ldraw/LDConfig.ldr`. Download a set model from the [LDraw repository](https://library.ldraw.org/omr)
+and save it as `data/models/<set-number>.mpd` (or `.ldr`), including the variant suffix in the filename.
+For example, use `data/models/6085-1.mpd` for set 6085-1. Open the set in Brick Work and choose
+**3D model & build steps**. The viewer uses the steps from the model file when present.
+
+
 <p align="center">
   <img src="docs/img/readme/6085-1-build-film.gif" alt="A 3D model of set 6085-1 builds itself step by step, then the castle turns pale and four missing parts stand out in colour" width="720">
 </p>
@@ -42,7 +50,7 @@
 <p align="center"><sub>Preview: design prototype, sample data. Not rendered by the app yet; the four missing parts are invented.<br>
 Model: Stefan Frenz, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, <a href="https://library.ldraw.org/media/omr_models/1619/6085-1.mpd">LDraw Official Model Repository</a>; parts: <a href="https://www.ldraw.org/">LDraw.org</a>; converted for Brick Work.</sub></p>
 
-An upcoming milestone brings 3D models of your sets into Brick Work, using community models from the [LDraw Official Model Repository](https://library.ldraw.org/omr). The foundations are in progress; none of the features below is in a release yet.
+An upcoming milestone brings 3D models of your sets into Brick Work, using community models from the [LDraw Official Model Repository](https://library.ldraw.org/omr). The upstream milestone tracks automated model downloads and deeper integration with set inventories.
 
 **Planned first**
 
