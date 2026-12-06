@@ -14,10 +14,10 @@ Do this once you have recorded a good amount of [loose stock](../concepts/collec
 
 ## Read the list
 
-1. Open **Workbench → Build Scout**: pick **Workbench** in the top bar, then **Build Scout** in the row under it. On a phone, the row sits under the logo, and the filters fold behind one **Filters** button.
+1. Open **Build**. On a phone, the filters fold behind the **Filters** button.
 2. Press **Scan**. Opening Build Scout starts nothing; the scan compares your loose parts with every set in the catalogue. Choosing the stock or a filter and pressing **Apply** scans too.
 3. Each row is a set, best first. The bar and the percentage say how much of the set's parts your stock covers (**398 of 430 · 93 %**). On the right are the parts still missing (**32 parts missing**) and the minifigures missing (**2 of 3 figures missing**, or **no figures**). It also gives an approximate cost to complete (**€31.20 · 3 lines unpriced**), or **not priced**.
-4. Sets are sorted by the percentage available, then by the fewest missing parts.
+4. Sets are sorted by the fewest missing pieces and figures. Complete matches come first.
 5. On a wide screen the set you select shows its details beside the list; on a phone, open the set. The details give **Parts you hold**, the biggest missing lines with their colours (**6 missing**), **Show all** for the rest, and the figures you hold of those the set needs.
 
 **What counts as a part.** A set's parts are its own part lines, with spare parts left out and the parts of any sets inside it counted. The parts of its minifigures are not counted here: a minifigure is counted on its own, as one whole figure. A loose whole minifigure in your stock counts as one of the set's figures; loose parts that would make up a figure do not. So **398 of 430 parts** is parts only, and **1 of 3 figures** is figures only. A set that has no part of its own, only whole minifigures (a figure pack), is listed too: it shows **0 of 0 parts**, and its percentage is its figures'.
@@ -37,6 +37,8 @@ Do this once you have recorded a good amount of [loose stock](../concepts/collec
 The line under the filters says how many sets match, out of how many are in the catalogue, and how many loose pieces were counted. The list shows 25 sets a page. Saved filter sets are not part of this first version.
 
 ## Act on a set
+
+- **Open pick list** previews the pieces you can pull, grouped by storage. [Reserve pieces and follow a pick list](build-plans.md).
 
 - **Build it · make a copy** makes a copy of the set and moves the matching parts and whole figures out of the stock you chose into it. What the stock does not cover is recorded as missing on the copy, so the copy shows up in Matchmaker, Part Runner and Set Inspector as any incomplete copy. The message says how many pieces moved, and **Undo** puts the stock back and archives the copy. Undo is refused once the copy or the stock has been changed since. The copy is made from the catalogue's latest Rebrickable part list and is marked used. Build it is not offered for a set that is made of other sets, nor when the chosen stock holds nothing the set needs.
 - **Add to wishlist** puts the set on the default wishlist with the note **Buildable from stock**, so you can tell it apart later. A set already on a wishlist is not added again.
