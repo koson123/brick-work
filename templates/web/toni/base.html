@@ -59,7 +59,8 @@
     <span>Set and part data from Rebrickable · {{ g.request_time() }}{% if config['DEBUG'] and g.database_stats %} · {{ g.database_stats.print() }}{% endif %}</span>
   </footer>
   <div class="b-prime bp-tabbar"><nav class="tabbar" aria-label="Navigation groups">
-    {% for group, links in toni_navigation %}<a href="{{ links[0].url }}" data-nav-group="{{ group }}"{% if group == toni_active_group %} class="on" aria-current="true"{% endif %}>{{ bp_icon(group_icons[group], 22) }}<span>{{ group }}</span>{% if group == toni_active_group %}<b></b>{% endif %}</a>{% endfor %}
+    {% for group, links in toni_navigation %}{% set build_active = request.endpoint in ('web.bw_build_scout', 'web.bw_build_scout_set') %}{% set active = group == toni_active_group and not build_active %}<a href="{{ links[0].url }}" data-nav-group="{{ group }}"{% if active %} class="on" aria-current="true"{% endif %}>{{ bp_icon(group_icons[group], 22) }}<span>{{ group }}</span>{% if active %}<b></b>{% endif %}</a>{% if group == 'Collection' %}
+    <a href="{{ url_for('web.bw_build_scout') }}"{% if build_active %} class="on" aria-current="page"{% endif %}>{{ bp_icon('scout', 22) }}<span>Build</span>{% if build_active %}<b></b>{% endif %}</a>{% endif %}{% endfor %}
   </nav></div>
   <dialog id="global-jump" class="dialog-wide" aria-label="Jump to a set, copy, figure or part" data-url="{{ url_for('web.bw_collection_jump') }}">
     <div class="stack">
