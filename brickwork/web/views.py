@@ -2815,6 +2815,7 @@ from . import sync_bricklink_steps  # noqa: E402,F401 — the BrickLink sync pag
 
 from . import import_views  # noqa: E402,F401 — Import from BrickTracker (#11)
 
+from . import build_project_views  # noqa: E402,F401
 from . import list_views  # noqa: E402,F401 — printable lists and CSV (#43)
 from . import valuation_views  # noqa: E402,F401 — value and gain, Paid vs value, the insurance report (#57)
 

@@ -106,7 +106,17 @@ def install(app):
     def shell_context():
         groups = navigation()
         active = next((name for name, links in groups if any(link['active'] for link in links)), 'Manage')
-        return dict(toni_navigation=groups, toni_active_group=active)
+        endpoint = request.endpoint or ''
+        current = _current(endpoint, request.view_args or {})
+        if endpoint.startswith('web.bw_build_'):
+            primary = 'Build'
+        elif current == 'Parts' and active == 'Collection':
+            primary = 'Parts'
+        elif active == 'Collection' or endpoint in ('index.index', 'web.bw_take_apart'):
+            primary = 'Collection'
+        else:
+            primary = 'Tools'
+        return dict(toni_navigation=groups, toni_active_group=active, bw_primary=primary)
 
     app.context_processor(shell_context)
 
