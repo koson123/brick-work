@@ -90,3 +90,35 @@ main .bw-page-head .bw-back:where(:not(.b-prime,.b-prime *)){margin-bottom:0}
 #bw-collection:is([data-b-detail],[data-b-copy]):not(#_):not(#_) [data-module=prices][aria-busy=true] [data-bc-fetch-status]:not(:empty,[data-state=error]):where(:not(.b-prime,.b-prime *)),#bw-collection:is([data-b-detail],[data-b-copy]):not(#_):not(#_) [data-bc-fetch-scope][aria-busy=true] [data-bc-fetch-status]:not(:empty,[data-state=error]):where(:not(.b-prime,.b-prime *)) {padding:8px 10px;border:1.5px dashed var(--tw-text-muted);border-radius:var(--tw-r-1);color:var(--tw-text-2)}
 #bw-collection:is([data-b-detail],[data-b-copy]):not(#_):not(#_) :is([data-bc-fetch-status],[data-module=prices] p[role=status])[data-state=error]:where(:not(.b-prime,.b-prime *)) {color:var(--tw-danger);font-weight:600}
 #bw-collection:is([data-b-detail],[data-b-copy]):not(#_):not(#_) :is(.bc-stale,.bc-partout-stale):where(:not(.b-prime,.b-prime *)) {display:inline-flex;align-items:center;height:18px;padding:0 5px;border:1.5px dashed var(--tw-text);border-radius:3px;color:var(--tw-text);font:600 10px var(--tw-font-label);letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
+
+/* Primary destinations use the same labels on both layouts. */
+.bp-shell .bw-primary-tabs .tab { display:inline-flex; align-items:center; gap:7px; }
+.bp-shell :is(.sub,.psub)[hidden] { display:none !important; }
+@media (min-width: 1120px) {
+  .bp-shell:not(#_):not(#_):not(#_) .bw-primary-tabs {
+    position: fixed;
+    z-index: 2;
+    inset: var(--tw-topbar-h) auto 0 0;
+    width: 9rem;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1rem .65rem;
+    gap: .35rem;
+    background: var(--tw-surface);
+    border-right: 1px solid var(--tw-divider);
+  }
+  .bp-shell:not(#_):not(#_):not(#_) .bw-primary-tabs .tab {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: .5rem .65rem;
+    border-radius: 8px;
+  }
+  .bp-shell:not(#_):not(#_):not(#_) .bw-primary-tabs .tab.on {
+    background: var(--tw-accent-soft);
+    color: var(--tw-accent-text);
+  }
+  .bp-shell + .layout, .bp-shell + .layout + .footer { margin-left: 9rem; }
+  .bp-shell:not(#_):not(#_):not(#_) .sub { padding-left: 10rem; }
+}

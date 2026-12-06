@@ -217,9 +217,9 @@
     }
     tile.append(picture);
     const link=el('a','bp-link');link.dataset.bcItemLink='';link.href=config.itemBase.replace(/0$/,r.item_id);
-    const num=el('div','num');num.append(el('span','',label||'—'),el('span','bp-price',r.price?r.price[4]:'no sales'));
+    const num=el('div','num');num.append(el('span','',label||'—'));
     const theme=[r.theme||r.category,r.subtheme].filter(Boolean).join(' / '),copies=r.quantity>1?r.quantity+' copies':'';
-    link.append(num,el('div','nm',r.name||''),el('div','meta',[theme,r.year,copies].filter(Boolean).join(' · ')));
+    link.append(el('div','nm',r.name||label),num,el('div','meta',[theme,r.year,copies].filter(Boolean).join(' · ')));
     tile.append(link);
     if(r.unresolved)tile.append(el('span','tag dash bp-self',r.number?'To check':'Unidentified'));
     const several=(r.status||[]).length>1;
@@ -566,14 +566,6 @@
     }
     list.querySelectorAll('[data-bp-storage]').forEach(b=>b.addEventListener('click',()=>{if(bpStorageFilter){bpStorageFilter.value=b.dataset.bpStorage;render(true);}}));
     list.querySelector('[data-bp-storage-select]')?.addEventListener('change',e=>{if(bpStorageFilter){bpStorageFilter.value=e.target.value;render(true);}});
-    // Search and Sort sit beside the tabs on a desktop and at the top of the Filter sheet on a phone.
-    const bpFind=list.querySelector('[data-bp-find]');
-    if(bpFind&&panel&&typeof matchMedia==='function'){
-      const home=bpFind.parentElement,wide=matchMedia('(min-width: 1024px)'),slot=document.createElement('div');
-      slot.className='bp-sets b-prime bp-find-slot';   // the sheet is outside .b-prime: the moved block brings its own scope, so the frame's rules still match it
-      const place=()=>{if(wide.matches){home.append(bpFind);slot.remove();}else{panel.querySelector('.actions')?.after(slot);slot.append(bpFind);}};
-      place();wide.addEventListener?.('change',place);
-    }
     function render(reset=false) {
       if(reset){limit=60;page=1;partSections.forEach(section=>section.page=1);if(figureBatch)figureBatch.page=1;}
       const extras=list.querySelector('[data-bc-tab-extras]'),inventoryPanel=list.querySelector('[data-bc-tab-inventory]');

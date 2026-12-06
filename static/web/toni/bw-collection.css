@@ -1264,3 +1264,23 @@ body:has(#bw-collection[data-bp-sets]) .layout>main.bp-flush,body:has(#bw-collec
 .bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-controls {
   flex-wrap: wrap;
 }
+
+.bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-stack {
+  width: min(100%, 82rem);
+  margin-inline: auto;
+}
+.bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-find {
+  margin: 0;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px;
+}
+.bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-search {
+  flex: 1 1 15rem;
+}
+.bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-tabrow { display: block; }
+.bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-source summary { cursor: pointer; }
+@media (max-width: 599px) {
+  .bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-search { flex-basis: 100%; }
+}

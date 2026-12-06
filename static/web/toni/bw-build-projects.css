@@ -1,0 +1,51 @@
+.build-project {
+  max-width: 64rem;
+  margin: auto;
+  padding: 1.25rem 1rem 5rem;
+  display: grid;
+  gap: 1rem;
+}
+.build-project :is(h1, h2, p) { margin: 0; }
+.build-project :is(.build-project-links, .build-project-head, .build-project-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.build-project-head { justify-content: space-between; }
+.build-project-panel {
+  padding: 1rem;
+  border: 1px solid var(--tw-divider);
+  background: var(--tw-surface);
+  border-radius: 12px;
+}
+.build-project-list {
+  padding: 0;
+  margin: .625rem 0;
+  list-style: none;
+}
+.build-project-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem .8rem;
+  padding: .65rem 0;
+  border-bottom: 1px solid var(--tw-divider);
+}
+.build-project-art { width: 56px; flex: 0 0 56px; }
+.build-project-art:empty { display: none; }
+.build-project-art img { display: block; max-height: 56px; width: 100%; object-fit: contain; }
+.build-project-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .4rem;
+  margin-left: auto;
+}
+.build-project-pick input { width: 4.25rem; }
+.build-project-form { display: grid; justify-items: start; gap: .7rem; margin-block: .7rem; }
+.build-project-form :is(input, textarea, select) { display: block; max-width: 100%; }
+.build-project summary { cursor: pointer; }
+@media (max-width: 700px) {
+  .build-project-pick { flex-basis: 100%; margin-left: 0; }
+}
