@@ -14,22 +14,22 @@
   <a href="{{ url_for('web.bw_build_projects') }}"{% if not plan %} aria-current="page"{% endif %}>Build plans</a>
 </nav>
 {% if not plan %}
-<header><h1>Build plans</h1></header>
+<header><h1>{{ "Build picks in " ~ location.name if location else "Build plans" }}</h1></header>
 {% if projects %}
 <form action="{{ url_for('web.bw_build_shopping') }}" class="build-project-panel">
   <h2>Saved builds</h2>
   <ul class="build-project-list">
   {% for entry in projects %}
     <li>{% if entry.status == 'active' %}<input type="checkbox" name="plan" value="{{ entry.id }}" aria-label="Include {{ entry.name }} in the shopping list">{% endif %}
-      <a href="{{ url_for('web.bw_build_project', identifier=entry.id) }}">{{ entry.name }}</a>
+      <a href="{{ url_for('web.bw_build_project', identifier=entry.id, bin=location.id if location else none) }}">{{ entry.name }}</a>
       <span>{{ 'In progress' if entry.status == 'active' else entry.status|capitalize }}{% if not entry.item_id %} · Custom build{% endif %}</span>
     </li>
   {% endfor %}
   </ul>
   {% if projects|selectattr('status', 'equalto', 'active')|list %}<button class="button">Export missing parts (BrickLink XML)</button>{% endif %}
 </form>
-{% else %}<p>Open a set in Build to preview a pick list, or import a custom build below.</p>{% endif %}
-{% if can_edit %}<details class="build-project-panel">
+{% else %}<p>{{ "There are no reserved pieces in this bin." if location else "Open a set in Build to preview a pick list, or import a custom build below." }}</p>{% endif %}
+{% if can_edit and not location %}<details class="build-project-panel">
   <summary>Import a custom build</summary>
   <form method="post" enctype="multipart/form-data" class="build-project-form">
     {{ token() }}
@@ -54,6 +54,8 @@
   {% endif %}
 </header>
 {% if plan.status in ['active', 'preview'] %}
+{% if location %}<a href="{{ url_for('web.bw_build_project', identifier=plan.id) }}">Open full pick list</a>{% endif %}
+{% if location and not detail.groups %}<p>There are no reserved pieces in this bin.</p>{% endif %}
 {% for (location, storage_id), lines in detail.groups.items() %}
 <section class="build-project-panel">
 <h2>{% if storage_id %}<a href="{{ url_for('web.bw_storages', identifier=storage_id) }}">{{ location }}</a>{% else %}{{ location }}{% endif %}</h2>
@@ -76,7 +78,7 @@
 </ul>
 </section>
 {% endfor %}
-{% if detail.missing %}
+{% if detail.missing and not location %}
 <section class="build-project-panel">
 <h2>Still missing</h2>
 <ul class="build-project-list">
@@ -87,7 +89,7 @@
 {% if plan.status == 'active' %}<a href="{{ url_for('web.bw_build_shopping', plan=plan.id) }}">Export these missing parts</a>{% endif %}
 </section>
 {% endif %}
-{% if plan.status == 'active' and can_edit %}
+{% if plan.status == 'active' and can_edit and not location %}
 <form method="post" class="build-project-actions">{{ token() }}
   <button class="button" name="action" value="finish"{% if not detail.ready %} disabled{% endif %}>Finish build</button>
   <button class="button" name="action" value="refresh">Refresh reservation</button>
