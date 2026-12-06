@@ -29,23 +29,33 @@
   <a class="button skip" href="#content">Skip to content</a>
   {% from 'web/toni/shell-components.html' import theme_picker, bp_icon with context %}
   {% macro lockup() %}<a class="brand" href="{{ url_for('web.bw_sets') }}" aria-label="Brick Work"><img class="lockup lockup-light" src="{{ url_for('static', filename='brickwork/lockup-horizontal.svg') }}" width="129" height="32" alt=""><img class="lockup lockup-dark" src="{{ url_for('static', filename='brickwork/lockup-horizontal-dark.svg') }}" width="129" height="32" alt=""></a>{% endmacro %}
-  {% set group_icons = {'Collection':'sets','Workbench':'sliders','Planning':'tag','Manage':'wrench'} %}
-  {# The shell of the approved B′ frames (#492): the top bar with the four groups and the sub row on a desktop, the lockup bar, the sub row and the
-     tab bar on a phone. Both sets are in the page and CSS shows one; every entry is a plain link, so there is no script behind the navigation. #}
+  {% set primary_tabs = [
+    ('Collection', url_for('web.bw_sets'), 'sets', config.get('HIDE_ALL_SETS')),
+    ('Parts', url_for('web.bw_collection', kind='P'), 'parts', config.get('HIDE_ALL_PARTS')),
+    ('Build', url_for('web.bw_build_scout'), 'scout', false),
+    ('Tools', url_for('web.bw_workflow_tools'), 'wrench', false)
+  ] %}
+  {% macro destinations(mobile=false) %}
+    {% for name, url, icon, hidden in primary_tabs if not hidden %}
+    <a href="{{ url }}" data-nav-group="{{ name }}" class="{{ 'tab' if not mobile else '' }}{% if name == bw_primary %} on{% endif %}"{% if name == bw_primary %} aria-current="true"{% endif %}>{{ bp_icon(icon, 20) }}<span>{{ name }}</span></a>
+    {% endfor %}
+  {% endmacro %}
   <div class="b-prime bp-shell">
     <header class="top">
       {{ lockup() }}
-      <nav class="tabs" aria-label="Main">{% for group, links in toni_navigation %}<a class="tab{% if group == toni_active_group %} on{% endif %}" href="{{ links[0].url }}"{% if group == toni_active_group %} aria-current="true"{% endif %}>{{ group }}</a>{% endfor %}</nav>
+      <nav class="tabs bw-primary-tabs" aria-label="Main">{{ destinations() }}</nav>
       <button class="search jump-trigger" data-open="global-jump" aria-controls="global-jump" aria-expanded="false" aria-label="Jump to a set, copy, figure or part">{{ bp_icon('search') }}<span>Jump to a set, copy, figure or part</span><kbd class="kbd">⌘K</kbd></button>
       {% if not config.get('HIDE_ADD_SET') %}<a class="btn sm shell-add" href="{{ url_for('web.bw_add') }}">{{ bp_icon('plus', 16) }}Add</a>{% endif %}
     </header>
-    <nav class="sub" aria-label="{{ toni_active_group }}">{% for group, links in toni_navigation %}{% if group == toni_active_group %}{% for link in links %}<a href="{{ link.url }}"{% if link.active %} class="on" aria-current="page"{% endif %}><span class="nav-title">{{ link.title }}</span></a>{% endfor %}{% endif %}{% endfor %}</nav>
+    <nav class="sub" aria-label="Section links"{% if bw_primary == 'Build' or request.endpoint == 'web.bw_workflow_tools' %} hidden{% endif %}>
+      {% if bw_primary == 'Parts' %}<a href="{{ url_for('web.bw_what_is_this') }}">Identify by photo</a>{% else %}{% for group, links in toni_navigation %}{% if group == toni_active_group %}{% for link in links %}<a href="{{ link.url }}"{% if link.active %} class="on" aria-current="page"{% endif %}><span class="nav-title">{{ link.title }}</span></a>{% endfor %}{% endif %}{% endfor %}{% endif %}</nav>
     <header class="ptop">
       {{ lockup() }}
       <button class="jump-trigger jump-icon" data-open="global-jump" aria-controls="global-jump" aria-expanded="false" aria-label="Jump to a set, copy, figure or part">{{ bp_icon('search', 22) }}</button>
       {% if not config.get('HIDE_ADD_SET') %}<a class="add-icon" href="{{ url_for('web.bw_add') }}" aria-label="Add">{{ bp_icon('plus', 22) }}</a>{% endif %}
     </header>
-    <nav class="psub" aria-label="{{ toni_active_group }} items">{% for group, links in toni_navigation %}{% if group == toni_active_group %}{% for link in links %}<a href="{{ link.url }}"{% if link.active %} class="on" aria-current="page"{% endif %}><span class="nav-title">{{ link.title }}</span></a>{% endfor %}{% endif %}{% endfor %}</nav>
+    <nav class="psub" aria-label="Section links"{% if bw_primary == 'Build' or request.endpoint == 'web.bw_workflow_tools' %} hidden{% endif %}>
+      {% if bw_primary == 'Parts' %}<a href="{{ url_for('web.bw_what_is_this') }}">Identify by photo</a>{% else %}{% for group, links in toni_navigation %}{% if group == toni_active_group %}{% for link in links %}<a href="{{ link.url }}"{% if link.active %} class="on" aria-current="page"{% endif %}><span class="nav-title">{{ link.title }}</span></a>{% endfor %}{% endif %}{% endfor %}{% endif %}</nav>
   </div>
   <div class="layout">
     <main id="content" tabindex="-1" class="{% block content_class %}standard{% endblock %}">
@@ -59,8 +69,7 @@
     <span>Set and part data from Rebrickable · {{ g.request_time() }}{% if config['DEBUG'] and g.database_stats %} · {{ g.database_stats.print() }}{% endif %}</span>
   </footer>
   <div class="b-prime bp-tabbar"><nav class="tabbar" aria-label="Navigation groups">
-    {% for group, links in toni_navigation %}{% set build_active = request.endpoint in ('web.bw_build_scout', 'web.bw_build_scout_set') %}{% set active = group == toni_active_group and not build_active %}<a href="{{ links[0].url }}" data-nav-group="{{ group }}"{% if active %} class="on" aria-current="true"{% endif %}>{{ bp_icon(group_icons[group], 22) }}<span>{{ group }}</span>{% if active %}<b></b>{% endif %}</a>{% if group == 'Collection' %}
-    <a href="{{ url_for('web.bw_build_scout') }}"{% if build_active %} class="on" aria-current="page"{% endif %}>{{ bp_icon('scout', 22) }}<span>Build</span>{% if build_active %}<b></b>{% endif %}</a>{% endif %}{% endfor %}
+    {{ destinations(true) }}
   </nav></div>
   <dialog id="global-jump" class="dialog-wide" aria-label="Jump to a set, copy, figure or part" data-url="{{ url_for('web.bw_collection_jump') }}">
     <div class="stack">
