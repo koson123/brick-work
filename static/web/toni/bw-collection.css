@@ -1248,3 +1248,19 @@ body:has(#bw-collection[data-bp-sets]) .layout>main.bp-flush,body:has(#bw-collec
 .bp-sets:not(#_):not(#_):not(#_):not(#_) .bp-fchip { display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border:1.5px solid var(--tw-divider);border-radius:3px;background:transparent;overflow-wrap:anywhere;font:500 13.5px var(--tw-font);color:var(--tw-text-2);cursor:pointer;max-width:100%;text-align:left; }
 .bp-sets:not(#_):not(#_):not(#_):not(#_) .bp-fchip .mono { font-size:12px;padding:0;border:0;color:inherit; }
 .bp-sets:not(#_):not(#_):not(#_):not(#_) .bp-fchip[aria-pressed="true"] { border-color:var(--tw-accent);background:var(--tw-accent-soft);color:var(--tw-accent); }
+
+/* The set gallery gives the artwork most of the card and lets it scale with the grid. */
+.bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-groups[data-view="grid"] .bp-pic {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  padding: clamp(8px, 2vw, 18px);
+}
+.bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-groups[data-view="grid"] .bp-tile {
+  border-radius: 12px;
+}
+.bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-tile .nm {
+  font-size: clamp(14px, 1.3vw, 18px);
+}
+.bp-sets.bw-set-gallery:not(#_):not(#_):not(#_):not(#_) .bp-controls {
+  flex-wrap: wrap;
+}

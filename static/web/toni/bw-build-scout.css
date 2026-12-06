@@ -144,3 +144,8 @@ body:has(#bw-build-scout) .layout>main { padding: 0; }
    the arrow keys, and fit() leaves room for the whole value */
 #bw-build-scout:not(#_):not(#_):not(#_):not(#_) .bs-input-wrap input::-webkit-inner-spin-button,
 #bw-build-scout:not(#_):not(#_):not(#_):not(#_) .bs-input-wrap input::-webkit-outer-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
+
+.bs-ready {
+  color: var(--tw-text);
+  font-weight: 700;
+}

@@ -69,6 +69,44 @@
       r.name=r.name||'';r.colour=r.colour||'';r.stock=[...(r.quantity?['loose']:[]),...(r.in_sets?['sets']:[])];return r;
     });
   }
+  function addCardPicture(tile, record, config, caption, sizes) {
+    const cached = record.image && config.imageBase.replace(/0$/, record.image);
+    const fallback = record.catalogue_image;
+    if (!cached && !fallback) return false;
+
+    const button = document.createElement('button');
+    const image = document.createElement('img');
+    button.type = 'button';
+    button.dataset.caption = caption;
+    button.dataset.bwLightbox = cached || fallback;
+    button.setAttribute('aria-label', 'View ' + caption);
+    image.alt = caption;
+    image.dataset.cardPicture = '';
+    image.dataset.noLightbox = '';
+    image.loading = 'lazy';
+    image.referrerPolicy = 'no-referrer';
+    if (cached) {
+      image.srcset = cached + '?w=320 320w, ' + cached + '?w=640 640w';
+      image.sizes = sizes;
+      image.dataset.full = cached;
+    }
+    image.src = cached ? cached + '?w=320' : fallback;
+    image.addEventListener('error', () => {
+      if (fallback && button.dataset.bwLightbox !== fallback) {
+        button.dataset.bwLightbox = fallback;
+        image.removeAttribute('srcset');
+        delete image.dataset.full;
+        image.src = fallback;
+      } else {
+        tile.textContent = 'No image';
+      }
+    });
+    button.append(image);
+    button.addEventListener('click', () => openPicture(button));
+    tile.append(button);
+    return true;
+  }
+
   // One row builder for every Collection kind, including wishes. Record values
   // are always text or DOM properties; no HTML parsing is involved.
   function buildRow(r, config, selecting, changed) {
@@ -82,11 +120,11 @@
       check.setAttribute('aria-label','Select '+displayName);check.addEventListener('change',()=>{r.selected=check.checked;changed();});label.append(check,el('span','','Select'));row.append(label);
     }
     const picture=el('div','bc-picture');picture.dataset.itemNo=r.number;
-    if(r.image){const button=el('button'),img=el('img');button.type='button';button.dataset.bwLightbox=config.imageBase.replace(/0$/,r.image);button.dataset.caption=displayName+(r.colour?' · '+r.colour:'');button.setAttribute('aria-label','View '+displayName);const full=button.dataset.bwLightbox;img.src=full+'?w=320';img.srcset=full+'?w=320 320w, '+full+'?w=640 640w';img.sizes='160px';img.dataset.full=full;img.alt=button.dataset.caption;img.loading='lazy';button.append(img);picture.append(button);button.addEventListener('click',()=>openPicture(button));}
-    else picture.append(...(label?[el('span','mono',label)]:[]),el('span','','No image'));
+    const hasPicture = addCardPicture(picture, r, config, displayName + (r.colour ? ' · ' + r.colour : ''), '160px');
+    if (!hasPicture) picture.append(...(label ? [el('span','mono',label)] : []), el('span','','No image'));
     // Gear, Books and Catalogs: a card without a picture shows the number once, in the tile (#153). The list view's 56 px tile clips a long
     // number, so the name line keeps a copy that only the list view shows (bc-tile-dupe, bw-collection.css).
-    const numberInTile=!r.image&&'GBC'.includes(r.type);
+    const numberInTile=!hasPicture&&'GBC'.includes(r.type);
     row.append(picture);
     const link=el('a'),identity=el('div','bc-identity');link.dataset.bcItemLink='';
     link.href=r.entity==='wish'?config.wishBase.replace(/0$/,r.ids[0]):config.itemBase.replace(/0$/,r.item_id)+(r.type==='P'&&r.color_id!=null?'?colour='+encodeURIComponent(r.color_id):'');
@@ -174,8 +212,9 @@
       check.setAttribute('aria-label','Select '+displayName);check.addEventListener('change',()=>{r.selected=check.checked;changed();});pick.append(check,el('span','bc-visually-hidden','Select'));tile.append(pick);
     }
     const picture=el('div','tile bp-pic');picture.dataset.itemNo=r.number;
-    if(r.image){const button=el('button'),img=el('img');button.type='button';button.dataset.bwLightbox=config.imageBase.replace(/0$/,r.image);button.dataset.caption=displayName;button.setAttribute('aria-label','View '+displayName);const full=button.dataset.bwLightbox;img.src=full+'?w=320';img.srcset=full+'?w=320 320w, '+full+'?w=640 640w';img.sizes='206px';img.dataset.full=full;img.alt=displayName;img.loading='lazy';button.append(img);picture.append(button);button.addEventListener('click',()=>openPicture(button));}
-    else picture.append(el('span','bp-alt','Set picture'));
+    if (!addCardPicture(picture, r, config, displayName, '(max-width: 640px) 45vw, 260px')) {
+      picture.append(el('span','bp-alt','No image'));
+    }
     tile.append(picture);
     const link=el('a','bp-link');link.dataset.bcItemLink='';link.href=config.itemBase.replace(/0$/,r.item_id);
     const num=el('div','num');num.append(el('span','',label||'—'),el('span','bp-price',r.price?r.price[4]:'no sales'));
@@ -470,7 +509,7 @@
     if(!saved && list.querySelector('[data-bc-inventory-rows]') && sort)sort.value='missing';
     if(saved) {if(search)search.value=saved.query||'';if(sort)sort.value=saved.sort||'number';if(direction)direction.value=saved.direction||'asc';if(group)group.value=saved.group||'';filterControls.forEach(c=>c.value=saved.filters?.[c.dataset.bcFilter]||preset(c));limit=saved.limit||60;if(saved.view)container.dataset.view=saved.view;}
     if(pageSize && saved?.page && list.hasAttribute('data-bc-main'))page=Math.max(1,Math.floor(Number(saved.page))||1);
-    if(!saved && list.dataset?.bcDefaultGroup && group)group.value=list.dataset.bcDefaultGroup;
+    if(!saved && list.dataset?.bcDefaultGroup !== undefined && group)group.value=list.dataset.bcDefaultGroup;
     // A grouping the list does not offer (Lot on Sets and the Wishlist) falls back to None.
     if(group && group.value && group.options?.length && ![...group.options].some(o=>o.value===group.value))group.value='';
     const params=new URLSearchParams(location.search);
@@ -721,7 +760,7 @@
 
   });
   const lightbox=root.querySelector('#bc-lightbox'),full=root.querySelector('[data-bc-full-picture]'),caption=root.querySelector('[data-bc-caption]'),pictureButtons=[...root.querySelectorAll('[data-bw-lightbox]')];let pictures=pictureButtons,pictureIndex=0,zoom=1;
-  function showPicture(index){if(!pictures.length)return;pictureIndex=(index+pictures.length)%pictures.length;zoom=1;full.src=pictures[pictureIndex].dataset.bwLightbox;full.alt=pictures[pictureIndex].dataset.caption||'';caption.textContent=full.alt;full.style.width='100%';}
+  function showPicture(index){if(!pictures.length)return;pictureIndex=(index+pictures.length)%pictures.length;zoom=1;full.referrerPolicy='no-referrer';full.src=pictures[pictureIndex].dataset.bwLightbox;full.alt=pictures[pictureIndex].dataset.caption||'';caption.textContent=full.alt;full.style.width='100%';}
   function openPicture(b){const group=b.closest('[data-bc-list],.bc-photos,.bc-detail-hero');pictures=group?[...group.querySelectorAll('[data-bw-lightbox]')]:[b];showPicture(pictures.indexOf(b));lightbox.showModal();}
   pictureButtons.forEach(b=>{if(!b.closest('[data-bc-main]'))b.addEventListener('click',()=>openPicture(b));});
   function changeZoom(delta){zoom=Math.max(1,Math.min(4,zoom+delta*.25));full.style.width=(zoom*100)+'%';}

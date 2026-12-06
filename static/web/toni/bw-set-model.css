@@ -1,0 +1,24 @@
+.bw-set-model {
+  width: min(54rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+}
+.bw-set-model form {
+  float: right;
+  margin-left: 1rem;
+}
+.bw-set-model canvas {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 44vh, 460px);
+  background: var(--tw-surface);
+  border: 1px solid var(--tw-divider);
+  border-radius: 12px;
+  touch-action: none;
+}
+.bw-model-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.bw-set-model [hidden] { display: none; }

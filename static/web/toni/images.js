@@ -5,6 +5,15 @@
   'use strict';
   if(document.toniImagesBound)return;document.toniImagesBound=true;
   function missing(img) {
+    if (img.hasAttribute('data-card-picture')) return;
+    const fallback = img.dataset.catalogueFallback;
+    if (fallback && img.getAttribute('src') !== fallback) {
+      img.removeAttribute('srcset');
+      img.src = fallback;
+      const opener = img.closest('[data-bw-lightbox]');
+      if (opener) opener.dataset.bwLightbox = fallback;
+      return;
+    }
     // Captured errors also cover rows inserted after the shell has loaded.
     const tile=img.closest('.bc-picture,.bw-picture');
     if(tile) {
