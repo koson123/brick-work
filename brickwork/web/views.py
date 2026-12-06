@@ -1808,6 +1808,28 @@ def _figure_module(db, item_id, args):
     return dict(figure_comparisons=comparisons, figure_refresh=refresh_state(db, comparisons), figure_comparison=_figure_pick(comparisons, args))
 
 
+@web_page.get('/collection/item/<int:item_id>/model')
+@login_required
+def bw_collection_model(item_id):
+    """Serve an installed LDraw model for a catalogued set."""
+    from . import set_model
+    from .admin_ops import brickwork_path
+    from ..core.items import labels
+    from ..core.media import root_for
+
+    with _database(read_only=True) as db:
+        label = labels(db, [(item_id, None)]).get((item_id, None))
+    if label is None or label.kind != 'set' or label.source != 'rebrickable':
+        abort(404)
+    files = set_model.source(root_for(brickwork_path()), label.number)
+    if files is None:
+        return jsonify(error='No LDraw model is installed for this set.'), 404
+    try:
+        return no_store(jsonify(set_model.scene(*files)))
+    except (OSError, ValueError) as exc:
+        return jsonify(error=public(exc, 'The installed LDraw model could not be loaded.')), 422
+
+
 @web_page.get('/collection/item/<int:item_id>')
 @login_required
 def bw_collection_item(item_id):

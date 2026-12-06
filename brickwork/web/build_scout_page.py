@@ -12,7 +12,7 @@ from ..core import build_scout, collection
 
 PAGE = 25
 SHOWN_LINES = 2                 # missing lines a set's panel shows before "Show all"
-SCAN_KEYS = ('lot', 'storage', 'loose', 'damaged', 'set', 'page', 'min_percent', 'max_missing', 'theme', 'year_from', 'year_to', 'size_from', 'size_to')
+SCAN_KEYS = ('copy', 'lot', 'storage', 'loose', 'damaged', 'set', 'page', 'min_percent', 'max_missing', 'theme', 'year_from', 'year_to', 'size_from', 'size_to')
 FILTERS = ('min_percent', 'max_missing', 'theme', 'year_from', 'year_to', 'size_from', 'size_to')
 
 
@@ -33,13 +33,14 @@ def parse(args):
         page = max(1, int(args.get('page') or 1))
     except ValueError:
         page = 1
-    return dict(lots=args.getlist('lot'), storages=args.getlist('storage'), loose=args.get('loose') == '1', damaged=args.get('damaged') == '1',
+    return dict(copies=list(dict.fromkeys(args.getlist('copy'))), lots=args.getlist('lot'), storages=args.getlist('storage'), loose=args.get('loose') == '1', damaged=args.get('damaged') == '1',
                 filters=filters, page=page, problem=problem, scan=args.get('scan') == '1' or any(k in args for k in SCAN_KEYS))
 
 
 def query(params, **extra):
     """The query string that carries a parse back into a link (`extra` replaces or adds; a None drops)."""
     pairs = [('scan', '1')] if params.get('scan') else []
+    pairs += [('copy', v) for v in params['copies']]
     pairs += [('lot', v) for v in params['lots']] + [('storage', v) for v in params['storages']]
     if params['loose']:
         pairs.append(('loose', '1'))
@@ -54,14 +55,25 @@ def query(params, **extra):
 
 
 def sources(params):
-    return dict(lots=params['lots'], storages=params['storages'], loose=params['loose'], damaged=params['damaged'])
+    return dict(copies=params['copies'], lots=params['lots'], storages=params['storages'], loose=params['loose'], damaged=params['damaged'])
 
 
 def options(db, themes=True):
     """What the filter pop-overs offer: the live lots and storages and the catalogue's theme names (`themes=False`: none, so the index of
     the catalogue is not built before a scan)."""
     names = sorted({name for name, _ in build_scout.scout_for(db).themes.values()}, key=str.casefold) if themes else []
-    return dict(lots=[dict(r) for r in db.execute('SELECT id, name FROM main.lot WHERE archived_at IS NULL ORDER BY lower(name), id')],
+    copies = [dict(r) for r in db.execute('''
+        SELECT c.id, i.name, s.name AS storage
+        FROM main.copy c JOIN main.item i ON i.id = c.item_id
+        LEFT JOIN main.storage s ON s.id = c.storage_id
+        WHERE c.archived_at IS NULL AND c.completeness IS NOT 'sealed'
+          AND (c.completeness = 'complete' OR EXISTS (
+              SELECT 1 FROM main.copy_part p WHERE p.copy_id = c.id AND p.checked
+                AND p.retired_at IS NULL AND p.copy_figure_id IS NULL AND p.is_spare = 0
+          ))
+        ORDER BY lower(i.name), c.created_at, c.id
+    ''')]
+    return dict(copies=copies, lots=[dict(r) for r in db.execute('SELECT id, name FROM main.lot WHERE archived_at IS NULL ORDER BY lower(name), id')],
                 storages=[dict(r) for r in db.execute('SELECT id, name FROM main.storage WHERE archived_at IS NULL ORDER BY lower(name), id')],
                 themes=names)
 
@@ -110,7 +122,7 @@ def detail(db, params, set_item_id):
 
 def context(db, params, selected=None):
     """What the list page shows: the ranked page with its words, the options, and the panel of the selected set (the first when none is named)."""
-    answer = build_scout.scout(db, limit=PAGE, offset=(params['page'] - 1) * PAGE, cost=True, **sources(params), **params['filters'])
+    answer = build_scout.scout(db, limit=PAGE, offset=(params['page'] - 1) * PAGE, cost=True, fewest_missing_first=True, **sources(params), **params['filters'])
     rows = _sets(db, answer['results'])
     panel = None
     if rows:
