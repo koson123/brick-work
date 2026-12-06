@@ -23,4 +23,4 @@ Completed custom builds keep their parts in the build plan. Use **Take apart** o
 
 Open the exact copy from **Collection** and select **Take this copy apart**. Review which pieces will be returned, choose a storage bin, and confirm. The copy is archived and its recorded pieces are added back to loose inventory. Check incomplete copies before taking them apart so the preview reflects what you actually have.
 
-Under **Tools**, use **Storage bins and QR labels** to print a bin label or **Identify a piece from a photo** to look up an unknown piece.
+Under **Tools**, use **Storage bins and QR labels** to print a bin label. Scan the label to open the bin, then choose **Build picks in this bin** to check off reserved pieces. Choose **Identify a piece from a photo** to look up an unknown piece.
