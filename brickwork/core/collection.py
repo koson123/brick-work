@@ -1478,6 +1478,10 @@ def save(db, entity, ids, data, *, archive=False, create_system_flags=False):
         old = snapshot(db, table, ids)
         if len(old) != len(ids) or any(r['archived_at'] for r in old):
             raise ValueError('Instance is unavailable')
+        if table == 'stock' and (archive or set(edits) - {'note'}):
+            from . import reservations
+            if reservations.held(db).keys() & set(ids):
+                raise ValueError('This stock is reserved for a build. Cancel that reservation before editing it.')
         _validate_edits(db, table, ids, old, edits)
         if not edits and not archive and 'flags' not in data:            # a pin left as it is was the only field (#1293)
             raise ValueError('Choose a change to save')

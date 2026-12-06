@@ -18,7 +18,7 @@ A receipt's last entry may be `context` (what a history row says); it is not a t
 from collections import Counter, defaultdict
 import json
 
-from . import add, collection, items, pictures, part_groups
+from . import add, collection, items, pictures, part_groups, reservations
 from . import stock as stock_module
 from . import undo as undoing
 from .errors import StaleMatch
@@ -55,7 +55,7 @@ def defective_figures(db):
     return {r[0] for r in db.execute('SELECT DISTINCT stock_id FROM main.stock_part WHERE retired_at IS NULL AND (missing>0 OR damaged>0)')}
 
 
-def available(db, row, *, defective=None):
+def available(db, row, *, defective=None, reserved=None):
     """How many of a loose stock row can be given: none when damaged, none for a figure whose own parts are defective."""
     if row['condition'] == 'damaged':
         return 0
@@ -64,7 +64,9 @@ def available(db, row, *, defective=None):
             'SELECT 1 FROM main.stock_part WHERE stock_id=? AND retired_at IS NULL AND (missing>0 OR damaged>0)', (row['id'],)).fetchone()
         if bad:
             return 0
-    return max(0, (row['quantity'] or 0) - (row['missing'] or 0) - (row['damaged'] or 0))
+    if reserved is None:
+        reserved = reservations.held(db, row['id'])
+    return max(0, (row['quantity'] or 0) - (row['missing'] or 0) - (row['damaged'] or 0) - reserved.get(row['id'], 0))
 
 
 def identity(row):
@@ -232,12 +234,13 @@ def _usable_stock(db, wanted):
         AND (kind IN ({','.join(repr(k) for k in sorted(set(BOOKLET_KIND.values())))}) OR item_id IN (SELECT value FROM json_each(?))) ORDER BY id""", (items_wanted,))]
     numbers = _booklet_numbers(db, [r for r in rows if r['kind'] in BOOKLET_KIND.values()])
     defective = defective_figures(db)
+    reserved = reservations.held(db)
     found = defaultdict(list)
     for row in rows:
         key = stock_key(row, numbers)
         if key not in wanted or key[1] is None and row['kind'] in BOOKLET_KIND.values():
             continue
-        have = available(db, row, defective=defective)
+        have = available(db, row, defective=defective, reserved=reserved)
         if have:
             found[key].append((row, have))
     return found
@@ -302,10 +305,11 @@ PICKER_DEFAULT = ('category', 'colour', 'size', 'set', 'storage')
 def _stored_parts(db):
     """Single place, use it rather than writing a copy: the usable loose part rows (dicts with `storage_name`) that sit in a named live storage."""
     defective = defective_figures(db)
+    reserved = reservations.held(db)
     for raw in db.execute('''SELECT s.*,t.name AS storage_name FROM main.stock s JOIN main.storage t ON t.id=s.storage_id
                              WHERE s.kind='part' AND s.archived_at IS NULL AND t.archived_at IS NULL AND t.name IS NOT NULL'''):
         source = dict(raw)
-        if available(db, source, defective=defective):
+        if available(db, source, defective=defective, reserved=reserved):
             yield source
 
 
@@ -634,7 +638,8 @@ def take_for_gap(db, copy_id, item_id, color_id, quantity_wanted):
         if amount > missing:
             raise ValueError(f'Only {missing} are missing')
         defective = defective_figures(db) if figure else None
-        have = {s['id']: available(db, s, defective=defective) for s in stock}
+        reserved = reservations.held(db)
+        have = {s['id']: available(db, s, defective=defective, reserved=reserved) for s in stock}
         usable = sum(have.values())
         if amount > usable:
             raise ValueError(f'Only {usable} are left in loose stock' if usable else 'Nothing is left in loose stock')

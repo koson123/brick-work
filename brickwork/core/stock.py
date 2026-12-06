@@ -175,6 +175,10 @@ def apply_edit(db, rows, edits, plan, *, stamp=None, via=None, actor=None):
     merge touches also gets its own `merge` event with the row before and after."""
     if not db.in_transaction:
         raise ValueError('Loose stock must be edited in a transaction')
+    if set(edits) - {'note'}:
+        from . import reservations
+        if reservations.held(db).keys() & {r['id'] for r in rows}:
+            raise ValueError('This stock is reserved for a build. Cancel that reservation before editing it.')
     stamp = stamp or now()
     by_id = {r['id']: r for r in rows}
     merges = [(row, target) for row, target in plan if target is not None]

@@ -28,7 +28,7 @@ import uuid
 
 from ..store4 import found_copy
 from ..store4.audit import OPERATION_KEY
-from . import add, collection, errors, gaps, set_scoring, workbench
+from . import add, collection, errors, gaps, reservations, set_scoring, workbench
 from . import undo as undoing
 from .admin import origin
 from .transaction import transaction
@@ -62,11 +62,12 @@ def stock_rows(db, *, lots=(), storages=(), loose=False, damaged=False):
     rows = [dict(r) for r in db.execute(f"""SELECT s.* FROM main.stock s WHERE s.archived_at IS NULL AND s.quantity>0 AND s.kind IN ('part','minifigure') {where}
                                             ORDER BY s.id""", params)]
     defective = workbench.defective_figures(db)
+    reserved = reservations.held(db)
     found = []
     for row in rows:
         if damaged and row['condition'] == 'damaged' and row['kind'] == 'minifigure':
             continue                                    # a copy's figure line has nowhere to carry damage: a damaged whole figure is never given
-        have = workbench.available(db, dict(row, condition='used') if damaged and row['condition'] == 'damaged' else row, defective=defective)
+        have = workbench.available(db, dict(row, condition='used') if damaged and row['condition'] == 'damaged' else row, defective=defective, reserved=reserved)
         if have:
             found.append(dict(id=row['id'], item_id=row['item_id'], color_id=None if row['kind'] == 'minifigure' else row['color_id'], kind=row['kind'],
                               have=have, lot_id=row['lot_id'], storage_id=row['storage_id'], condition=row['condition']))
