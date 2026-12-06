@@ -73,6 +73,32 @@ def stock_rows(db, *, lots=(), storages=(), loose=False, damaged=False):
     return found
 
 
+def comparison_pile(db, *, copies=(), **sources):
+    """Loose stock plus usable parts from the specific copies chosen for a build preview."""
+    rows = stock_rows(db, **sources)
+    if copies:
+        rows += [dict(row) for row in db.execute("""
+            SELECT p.item_id, p.color_id, p.quantity - p.missing - p.damaged AS have
+            FROM main.copy_part p JOIN main.copy c ON c.id = p.copy_id
+            WHERE c.id IN (SELECT value FROM json_each(?)) AND c.archived_at IS NULL
+              AND c.completeness IS NOT 'sealed' AND p.retired_at IS NULL
+              AND p.copy_figure_id IS NULL AND p.is_spare = 0
+              AND (p.checked OR c.completeness = 'complete')
+              AND p.quantity > p.missing + p.damaged
+            UNION ALL
+            SELECT f.item_id, NULL, f.quantity - f.missing AS have
+            FROM main.copy_figure f JOIN main.copy c ON c.id = f.copy_id
+            WHERE c.id IN (SELECT value FROM json_each(?)) AND c.archived_at IS NULL
+              AND c.completeness = 'complete' AND f.retired_at IS NULL
+              AND f.quantity > f.missing AND NOT EXISTS (
+                  SELECT 1 FROM main.copy_part p
+                  WHERE p.copy_figure_id = f.id AND p.retired_at IS NULL AND p.is_spare = 0
+                    AND (p.missing > 0 OR p.damaged > 0)
+              )
+        """, (json.dumps(copies), json.dumps(copies)))]
+    return pile_of(rows)
+
+
 def pile_of(rows):
     """`{line key: quantity}` of the rows (a figure is a line with colour 0, as in the engine)."""
     lines = defaultdict(int)
@@ -254,7 +280,7 @@ def _filters(args):
                 size_from=_whole(args.get('size_from'), 'size_from'), size_to=_whole(args.get('size_to'), 'size_to'))
 
 
-def scout(db, *, lots=(), storages=(), loose=False, damaged=False, limit=20, offset=0, detail=0, cost=False, **filters):
+def scout(db, *, lots=(), storages=(), loose=False, damaged=False, limit=20, offset=0, detail=0, cost=False, fewest_missing_first=False, copies=(), **filters):
     """The Build Scout answer: `dict(catalogue, source, input, total, limit, offset, results)`; `results` are the page's sets, each
     `dict(rank, set_item_id, year, theme, parts_available, parts_total, percent, missing_parts, missing_lines, figures_available, figures_required, cost, ...)`.
     With `detail` above 0 each set lists that many of its biggest missing lines (`gaps`), its missing figures (`figure_gaps`), its cost and its swaps; `cost` alone adds the cost. Read-only; `ValueError` for a refused argument."""
@@ -265,10 +291,16 @@ def scout(db, *, lots=(), storages=(), loose=False, damaged=False, limit=20, off
     if unknown:
         raise ValueError('Unknown filter ' + ', '.join(sorted(unknown)))
     chosen = scout_for(db)
-    rows = stock_rows(db, lots=lots, storages=storages, loose=loose, damaged=damaged)
-    pile = pile_of(rows)
+    pile = comparison_pile(db, copies=copies, lots=lots, storages=storages, loose=loose, damaged=damaged)
     ordered, sharing = ranked(chosen, pile, **options)
     figures, _ = figures_of(chosen, pile)
+    if fewest_missing_first:
+        def missing(candidate):
+            item, position, pieces, _ = candidate
+            have, need = figures.get(item, (0, 0))
+            part_gap = chosen.parts.set_quantity[position] - pieces if position is not None else 0
+            return part_gap + need - have
+        ordered.sort(key=missing)
     page = ordered[offset:offset + limit]
     shown = _present(db, chosen, pile, page, offset, figures, detail, cost)
     return dict(catalogue=dict(chosen.parts.describe(), nested=len(chosen.nested)),
@@ -406,11 +438,10 @@ def set_detail_in(db, chosen, item, position, pile, *, lines_shown=MAX_LINES, pr
                 cost=cost_of([(k, gap) for k, _, _, gap in missing + figs], prices), swaps=swaps)
 
 
-def set_detail(db, set_item_id, *, lots=(), storages=(), loose=False, damaged=False):
+def set_detail(db, set_item_id, *, lots=(), storages=(), loose=False, damaged=False, copies=()):
     """One set's full Build Scout numbers for the chosen stock (whether or not it passes a filter), or `ValueError` for a set that is no candidate."""
     chosen = scout_for(db)
-    rows = stock_rows(db, lots=lots, storages=storages, loose=loose, damaged=damaged)
-    pile = pile_of(rows)
+    pile = comparison_pile(db, copies=copies, lots=lots, storages=storages, loose=loose, damaged=damaged)
     item = int(set_item_id)
     position = _position(chosen, item, NO_PART_LIST_TO_COMPARE)
     covered, complete = covered_by(chosen.parts, pile)
@@ -424,7 +455,7 @@ def missing_export(db, set_item_id, **sources):
     """The BrickLink wanted-list XML of a set's missing parts and figures for the chosen stock, by the exporter the copies use (`gaps.export_lines`):
     `dict(xml, lines, skipped)`."""
     chosen = scout_for(db)
-    pile = pile_of(stock_rows(db, **sources))
+    pile = comparison_pile(db, **sources)
     position = _position(chosen, int(set_item_id), NO_PART_LIST_TO_COMPARE)
     total = defaultdict(int)
     for key, _, _, gap in missing_lines(chosen, position, pile) + figure_lines_missing(chosen, int(set_item_id), pile):

@@ -15,7 +15,7 @@ from .collection import defects
 from ..web.formatting import money, short_age
 
 FIELDS = ('type number name colour color_id rgb ink category theme year quantity missing damaged in_sets image unresolved entity ids condition status storage place '
-          'flags lot duplicates price lot_links defects price_basis missing_parts missing_figures pdf_available max_price subtheme tags item_id also source added in_sets_missing in_sets_damaged in_sets_defects bars via list').split()
+          'flags lot duplicates price lot_links defects price_basis missing_parts missing_figures pdf_available max_price subtheme tags item_id also source added in_sets_missing in_sets_damaged in_sets_defects bars via list catalogue_image').split()
 DEFAULTS = {18: [''], 19: [''], 20: ['null'], 21: ['null'], 22: [], 23: ['null'], 43: [], 44: []}   # what the browser decoder restores for an omitted field
 KEYS = [str(i) for i in range(len(FIELDS))]
 EMPTY = (None, '', False, 0, [])
@@ -72,7 +72,8 @@ def _record(r):
     wish = r.get('entity') == 'wish'
     wanted = r.get('quantity') or r.get('need') or 0
     missing = 0 if wish else r.get('missing') or r.get('need') or 0
-    values = _head(r, wish, wanted, missing) + _facets(r, wish) + _price_group(r, r.get('price'), wish, wanted, missing) + _rest(r, wish)
+    values = (_head(r, wish, wanted, missing) + _facets(r, wish) + _price_group(r, r.get('price'), wish, wanted, missing)
+              + _rest(r, wish) + [r.get('catalogue_image')])
     return {KEYS[i]: v for i, v in enumerate(values) if (i == 4 and v is not None) or (v != DEFAULTS.get(i) and v not in EMPTY)}
 
 

@@ -19,6 +19,7 @@ The bulk refresh (Settings, Tools & Admin) is `state`, `selection` and `queue`: 
 (scope `missing`) or every held item (scope `all`)."""
 from collections import defaultdict
 import json
+from urllib.parse import urlsplit
 
 from ..store4 import keys as store_keys, lookup
 from ..store4.connect import has_catalogue
@@ -104,6 +105,37 @@ def dump_url(db, item_id, color_id):
     if row is None:
         raise NoPicture('the catalogue has no picture for this colour')
     return row[0]
+
+
+def catalogue_urls(db, pairs):
+    """Public Rebrickable images for exact item/colour pairs, read in one query."""
+    if not pairs or not has_catalogue(db):
+        return {}
+    rows = db.execute("""
+        WITH wanted AS (
+            SELECT json_extract(value, '$[0]') AS item_id,
+                   json_extract(value, '$[1]') AS color_id
+            FROM json_each(?)
+        )
+        SELECT w.item_id, w.color_id, COALESCE(p.url,
+               CASE WHEN w.color_id IS NULL THEN i.img_url END) AS url
+        FROM wanted w
+        LEFT JOIN catalogue.item i ON i.id = w.item_id
+        LEFT JOIN catalogue.picture_url p ON p.item_id = w.item_id
+            AND p.color_id = COALESCE(w.color_id, ?)
+    """, (json.dumps(list(pairs)), NO_COLOUR))
+    return {(item, colour): url for item, colour, url in rows if public_catalogue_url(url)}
+
+
+def public_catalogue_url(url):
+    """Only use the known public image CDN for browser-side fallback."""
+    if not url:
+        return False
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return False
+    return parsed.scheme == 'https' and parsed.netloc == 'cdn.rebrickable.com'
 
 
 def bricklink_url(db, item_id, color_id):

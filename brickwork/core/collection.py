@@ -154,6 +154,7 @@ def decorate(db, rows, loaded=None):
     colour_rows = _colours_by_id(db, {c for _, c in pairs if c is not None})
     order = _priority(db, 'pictures', loaded)
     best = _best_pictures(db, ids, {label.item_id: label.kind for label in labels.values()}, order)
+    catalogue_images = pictures.catalogue_urls(db, pairs)
     shown = {}
     result = []
     for source in rows:
@@ -169,6 +170,7 @@ def decorate(db, rows, loaded=None):
             row.update(item_type='?', number=None, number_source=None, also=None, number_text='', item_no='', unidentified=True)
         found = [best[key] for key in {(row['item_id'], None), (row['item_id'], row.get('color_id'))} if key in best]
         row['image'] = min(found)[2] if found else None
+        row['catalogue_image'] = catalogue_images.get((row['item_id'], row.get('color_id')))
         row['unresolved'] = bool(row['unidentified'] or row['item_id'] in unresolved)
         row['color_name'], row['rgb'], row['ink'] = _shown_colour(colour_rows, shown, row.get('color_id'))
         result.append(row)
