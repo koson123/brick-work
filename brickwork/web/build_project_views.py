@@ -44,7 +44,19 @@ def bw_build_projects():
         except (ValueError, Store4Error, errors.BrickWorkError) as exc:
             flash(str(exc), 'error')
     with views._database(read_only=True, require_catalogue=False) as db:
-        return _display(projects=build_projects.listing(db))
+        bin_id = request.args.get('bin')
+        location = _bin(db, bin_id)
+        entries = build_projects.at_bin(db, bin_id) if location else build_projects.listing(db)
+        return _display(projects=entries, location=location)
+
+
+def _bin(db, identifier):
+    if not identifier:
+        return None
+    row = db.execute('SELECT id, name FROM main.storage WHERE id=? AND archived_at IS NULL', (identifier,)).fetchone()
+    if row is None:
+        abort(404, 'Storage bin is unavailable.')
+    return dict(row)
 
 
 @views.web_page.route('/build-plans/new/<int:item_id>', methods=['GET', 'POST'])
@@ -68,6 +80,7 @@ def bw_build_project_preview(item_id):
 @views.web_page.route('/build-plans/<identifier>', methods=['GET', 'POST'])
 @login_required
 def bw_build_project(identifier):
+    bin_id = request.args.get('bin')
     if request.method == 'POST':
         views._guard()
         try:
@@ -79,11 +92,15 @@ def bw_build_project(identifier):
                 return redirect(url_for('web.bw_collection_item', item_id=plan['item_id'], copy=plan['copy_id']))
         except (ValueError, KeyError, Store4Error, errors.BrickWorkError) as exc:
             flash(str(exc), 'error')
-        return redirect(url_for('web.bw_build_project', identifier=identifier))
+        return redirect(url_for('web.bw_build_project', identifier=identifier, bin=bin_id))
     try:
         with views._database(read_only=True) as db:
             plan = build_projects.load(db, identifier)
-            return _display(plan=plan, detail=build_projects.view(db, plan))
+            detail = build_projects.view(db, plan)
+            location = _bin(db, bin_id)
+            if location:
+                detail['groups'] = {key: lines for key, lines in detail['groups'].items() if key[1] == bin_id}
+            return _display(plan=plan, detail=detail, location=location)
     except ValueError as exc:
         abort(404, str(exc))
 
