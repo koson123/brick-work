@@ -29,6 +29,22 @@ def listing(db):
     return [json.loads(row[0]) for row in db.execute("SELECT value FROM main.setting WHERE key GLOB 'build-plan:*' ORDER BY rowid DESC")]
 
 
+def at_bin(db, storage_id):
+    """Active build plans with a reservation stored in this bin."""
+    return [json.loads(row[0]) for row in db.execute("""
+        SELECT value FROM main.setting AS plan
+        WHERE plan.key GLOB 'build-plan:*' AND json_extract(value, '$.status') = 'active'
+        AND EXISTS (
+            SELECT 1 FROM json_each(plan.value, '$.picks') AS pick
+            JOIN main.stock s ON s.id = pick.key AND s.archived_at IS NULL
+            LEFT JOIN main.lot lot ON lot.id = s.lot_id AND lot.archived_at IS NULL
+            LEFT JOIN main.storage location ON location.id = s.storage_id AND location.archived_at IS NULL
+            WHERE COALESCE(location.id, lot.storage_id) = ?
+        )
+        ORDER BY plan.rowid DESC
+    """, (storage_id,))]
+
+
 def _save(db, plan):
     db.execute('INSERT OR REPLACE INTO main.setting(key, value) VALUES (?, ?)', (_key(plan['id']), json.dumps(plan)))
 
