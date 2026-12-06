@@ -1,0 +1,26 @@
+<button type="button" class="button" data-set-model-open>3D model &amp; build steps</button>
+<dialog class="dialog-wide bw-set-model" aria-labelledby="bw-set-model-title"
+        data-set-model="{{ url_for('web.bw_collection_model', item_id=detail.item_id) }}">
+  <form method="dialog"><button>Close</button></form>
+  <h2 id="bw-set-model-title">{{ detail.name or detail.number }}</h2>
+  <p role="status" data-model-status>Loading model…</p>
+  <section data-model-view hidden>
+    <canvas aria-label="Interactive 3D set model"></canvas>
+    <div class="bw-model-controls" role="group" aria-label="Camera">
+      <button type="button" data-camera="left" aria-label="Rotate left">←</button>
+      <button type="button" data-camera="right" aria-label="Rotate right">→</button>
+      <button type="button" data-camera="in" aria-label="Zoom in">+</button>
+      <button type="button" data-camera="out" aria-label="Zoom out">−</button>
+      <button type="button" data-camera="reset">Reset view</button>
+    </div>
+    <div class="bw-model-controls" role="group" aria-label="Build steps" data-model-controls hidden>
+      <button type="button" data-model-prev>Previous step</button>
+      <button type="button" data-model-next>Next step</button>
+      <button type="button" data-model-all>Show full model</button>
+    </div>
+    <ul data-model-parts hidden aria-label="Pieces added in this step"></ul>
+    <p data-model-credits hidden></p>
+  </section>
+  <p><a href="https://library.ldraw.org/omr/set/{{ detail.number|urlencode }}">Find this set in the LDraw model repository</a>
+  · <a href="{{ url_for('web.bw_instruction_find', item=detail.item_id) }}">Find PDF instructions</a></p>
+</dialog>

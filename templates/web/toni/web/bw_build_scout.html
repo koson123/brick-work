@@ -3,7 +3,7 @@
 {% block page_assets %}<link rel="stylesheet" href="{{ bw_static('web/toni/bw-workbench.css') }}"><link rel="stylesheet" href="{{ bw_static('web/toni/bw-build-scout.css') }}"><script src="{{ bw_static('web/toni/bw-build-scout.js') }}" defer></script>{% endblock %}
 {% macro number(n) %}{{ '{:,}'.format(n) }}{% endmacro %}
 {% macro parts_word(n) %}{{ '{:,}'.format(n) }} part{{ '' if n == 1 else 's' }}{% endmacro %}
-{% macro tile(row, small=false) %}<span class="tile bs-tile{{ ' bs-tile-small' if small else '' }}" data-item-no="{{ row.item_no }}">{% if row.image %}<img {{ bw_picture_attrs(row.image) }} alt="" loading="lazy">{% else %}<span class="bs-tile-alt">{{ 'Part picture' if small else 'Set picture' }}</span>{% endif %}</span>{% endmacro %}
+{% macro tile(row, small=false) %}<span class="tile bs-tile{{ ' bs-tile-small' if small else '' }}" data-item-no="{{ row.item_no }}">{% if row.image %}<img {{ bw_picture_attrs(row.image) }} alt="" loading="lazy">{% elif row.catalogue_image %}<img src="{{ row.catalogue_image }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="bs-tile-alt">{{ 'Part picture' if small else 'Set picture' }}</span>{% endif %}</span>{% endmacro %}
 {% macro bar(done, total) %}{% set share = (100 * done / total) if total else 0 %}<span class="bar bs-bar" role="img" aria-label="{{ share|round(0)|int }}% of the parts available">{% if done %}<i class="bs-bar-fill" style="width:{{ share|round(1) }}%"></i>{% endif %}{% if done < total %}<i class="bs-bar-rest"></i>{% endif %}</span>{% endmacro %}
 {% macro cost_text(cost, short=false, approx=true) %}{% if cost and cost.amount %}<span class="mono">{{ '≈ ' if approx else '' }}{{ toni_money(cost.amount, cost.currency, fixed=true) }}</span>{% if cost.unpriced_lines %} · {{ cost.unpriced_lines }} line{{ '' if cost.unpriced_lines == 1 else 's' }} unpriced{% elif not short %} to complete{% endif %}{% elif cost and cost.unpriced_lines %}not priced{% endif %}{% endmacro %}
 {% macro gap_line(line) %}<div class="bs-gap">{{ tile(line, small=true) }}<div class="bs-gap-name"><span class="bs-gap-part">{{ toni_nowrap_tail((toni_part_name(line.name)|replace(' x ', ' × ')) if line.item_type == 'P' and line.name else (line.name or line.item_no)) }}</span><span class="bs-gap-sub">{% if line.color_name %}{{ line.color_name }} · {% endif %}<span class="mono">{{ line.number_text or line.item_no }}</span></span></div><span class="mono bs-gap-qty">{{ number(line.missing) }} missing</span></div>{% endmacro %}
@@ -21,16 +21,16 @@
 {% if p.gaps or p.figure_gaps %}<div class="bs-gaps">
 {% for line in p.gaps[:3] %}{{ gap_line(line) }}{% endfor %}
 {% if p.gaps|length > 3 %}<details class="bs-more-lines"><summary>+ {{ p.gaps|length - 3 }} more line{{ '' if p.gaps|length - 3 == 1 else 's' }} · Show all</summary>{% for line in p.gaps[3:] %}{{ gap_line(line) }}{% endfor %}</details>{% endif %}
-{% for line in p.figure_gaps %}<div class="bs-gap"><span class="tile bs-tile bs-tile-small"><span class="bs-tile-alt">Part picture</span></span><div class="bs-gap-name"><span class="bs-gap-part">{{ line.name or line.item_no }}</span><span class="bs-gap-sub"><span class="bs-kind">Minifigure</span> · <span class="mono">{{ line.number_text or line.item_no }}</span></span></div><span class="mono bs-gap-qty">{{ number(line.missing) }} missing</span></div>{% endfor %}
+{% for line in p.figure_gaps %}<div class="bs-gap">{{ tile(line, small=true) }}<div class="bs-gap-name"><span class="bs-gap-part">{{ line.name or line.item_no }}</span><span class="bs-gap-sub"><span class="bs-kind">Minifigure</span> · <span class="mono">{{ line.number_text or line.item_no }}</span></span></div><span class="mono bs-gap-qty">{{ number(line.missing) }} missing</span></div>{% endfor %}
 </div>{% endif %}
 {% if p.swaps.quantity %}<p class="bs-swaps"><b>Swaps, not in the %:</b> {{ p.swaps.quantity }} piece{{ '' if p.swaps.quantity == 1 else 's' }} would fit in another {{ 'colour' if p.swaps['items']|selectattr('kind','equalto','colour')|list else 'mould' }}{% if p.swaps['items']|selectattr('kind','equalto','colour')|list and p.swaps['items']|selectattr('kind','equalto','mould')|list %} or mould{% endif %}{% set shown = p.swaps['items']|selectattr('kind','equalto','colour')|list %}{% if shown %} ({{ shown[0].have.color_name }} for {{ shown[0].wanted.color_name }}){% endif %}.</p>{% endif %}
 {% if p.cost and (p.cost.amount or p.cost.unpriced_lines) %}<p class="mono bs-panel-cost">{{ cost_text(p.cost) }}</p>{% endif %}
 {% set usable = p.parts_available + p.figures_available %}
 <div class="bs-actions" data-bs-actions>
-{% if not read_only %}<button type="button" class="btn bs-build" data-bs-build {% if p.nested or not usable %}disabled{% endif %}>Build it · make a copy</button>{% endif %}
-<div class="bs-secondary">{% if not read_only %}<button type="button" class="btn sec sm" data-bs-wish>Add to wishlist</button>{% endif %}{% if p.missing_parts or p.missing_figures %}<a class="btn sec sm" href="{{ url_for('web.bw_build_scout_xml', item_id=p.set_item_id) }}{% set q = query(src) %}{% if q %}?{{ q }}{% endif %}" download>Missing parts · XML</a>{% endif %}</div>
+{% if not read_only and not src.copies %}<button type="button" class="btn bs-build" data-bs-build {% if p.nested or not usable %}disabled{% endif %}>Build it · make a copy</button>{% endif %}
+<div class="bs-secondary"><a class="btn sec sm" href="{{ url_for('web.bw_collection_item', item_id=p.set_item_id) }}">Set details &amp; instructions</a>{% if not read_only %}<button type="button" class="btn sec sm" data-bs-wish>Add to wishlist</button>{% endif %}{% if p.missing_parts or p.missing_figures %}<a class="btn sec sm" href="{{ url_for('web.bw_build_scout_xml', item_id=p.set_item_id) }}{% set q = query(src) %}{% if q %}?{{ q }}{% endif %}" download>Missing parts · XML</a>{% endif %}</div>
 </div>
-{% if not read_only %}<p class="bs-help">{% if p.nested %}This set is made of other sets, and Build it does not handle those yet.{% elif not usable %}The chosen stock holds nothing this set needs.{% else %}Build it moves the {{ p.parts_available }} matching piece{{ '' if p.parts_available == 1 else 's' }}{% if p.figures_available %} and {{ p.figures_available }} figure{{ '' if p.figures_available == 1 else 's' }}{% endif %} out of loose stock into a new copy, as one step you can undo.{% endif %}</p>{% endif %}
+{% if src.copies %}<p class="bs-help">This preview includes parts from your selected sets.</p>{% elif not read_only %}<p class="bs-help">{% if p.nested %}This set is made of other sets, and Build it does not handle those yet.{% elif not usable %}The chosen stock holds nothing this set needs.{% else %}Build it moves the {{ p.parts_available }} matching piece{{ '' if p.parts_available == 1 else 's' }}{% if p.figures_available %} and {{ p.figures_available }} figure{{ '' if p.figures_available == 1 else 's' }}{% endif %} out of loose stock into a new copy, as one step you can undo.{% endif %}</p>{% endif %}
 <p class="bs-message" data-bs-message role="status" aria-live="polite"></p>
 </section>{% endmacro %}
 {% block content_class %}build-scout-page{% endblock %}
@@ -39,15 +39,15 @@
 <div id="bw-build-scout" class="bs b-prime" data-csrf="{{ csrf_token }}" data-undo-url="{{ url_for('web.bw_build_scout_undo') }}" data-sources='{{ {"lots": params.lots, "storages": params.storages, "loose": params.loose, "damaged": params.damaged}|tojson }}'
  {% if sel %}data-build-url="{{ url_for('web.bw_build_scout_write', item_id=sel.set_item_id, action='build') }}" data-wish-url="{{ url_for('web.bw_build_scout_write', item_id=sel.set_item_id, action='wishlist') }}"{% endif %}>
 {% if single %}
-<p class="crumb"><a href="{{ url_for('web.bw_build_scout') }}{% set q = query(params) %}{% if q %}?{{ q }}{% endif %}">‹ Build Scout</a></p>
+<p class="crumb"><a href="{{ url_for('web.bw_build_scout') }}{% set q = query(params) %}{% if q %}?{{ q }}{% endif %}">‹ What can I build?</a></p>
 {% if error %}<p class="notice" role="status">{{ error }}</p>{% endif %}
 {% if sel %}{{ panel(sel, false) }}{% endif %}
 {% else %}
 <div class="head">
 <div>
 <div class="lbl">Workbench · Build Scout</div>
-<h1>Build Scout</h1>
-<p>Which sets can you build, or nearly build, from the parts you hold loose</p>
+<h1>What can I build?</h1>
+<p>Find complete builds and see what you’re missing for the rest.</p>
 </div>
 </div>
 {% if error %}<p class="notice" role="status">{{ error }}</p>{% endif %}
@@ -56,11 +56,12 @@
 <form class="bs-filters" id="bs-filters" method="get" action="{{ url_for('web.bw_build_scout') }}"><input type="hidden" name="scan" value="1">
 <details class="bs-more" open data-bs-wide><summary class="btn sec sm bs-more-summary">Filters · 7</summary>
 <div class="bs-fields">
-<div class="field bs-f-src"><span>Parts from</span><details class="bs-pop"><summary class="input bs-pop-summary">{{ a.source.text if a else shown.source_text }}</summary>
+<div class="field bs-f-src"><span>Parts from</span><details class="bs-pop"><summary class="input bs-pop-summary">{{ a.source.text if a else shown.source_text }}{% if params.copies %} · {{ params.copies|length }} selected {{ "copy" if params.copies|length == 1 else "copies" }}{% endif %}</summary>
 <div class="bs-popbody"><fieldset><legend>Count the parts in</legend>
 <label class="bs-check"><input type="checkbox" name="loose" value="1" {% if params.loose %}checked{% endif %}> Loose stock <span class="muted">not in a lot or storage</span></label>
 {% if opts.lots %}<p class="lbl">Lots</p><div class="bs-choices">{% for lot in opts.lots %}<label class="bs-check"><input type="checkbox" name="lot" value="{{ lot.id }}" {% if lot.id in params.lots %}checked{% endif %}> {{ lot.name }}</label>{% endfor %}</div>{% endif %}
 {% if opts.storages %}<p class="lbl">Storages</p><div class="bs-choices">{% for s in opts.storages %}<label class="bs-check"><input type="checkbox" name="storage" value="{{ s.id }}" {% if s.id in params.storages %}checked{% endif %}> {{ s.name }}</label>{% endfor %}</div>{% endif %}
+{% if opts.copies %}<p class="lbl">Include parts from specific sets</p><div class="bs-choices">{% for copy in opts.copies %}<label class="bs-check"><input type="checkbox" name="copy" value="{{ copy.id }}" {% if copy.id in params.copies %}checked{% endif %}> {{ copy.name }}{% if copy.storage %} · {{ copy.storage }}{% endif %}</label>{% endfor %}</div>{% endif %}
 <label class="bs-check"><input type="checkbox" name="damaged" value="1" {% if params.damaged %}checked{% endif %}> Count damaged parts too</label>
 <p class="sub">Choose none to count all loose stock.</p></fieldset><button class="btn sm" type="submit">Apply</button></div></details></div>
 <label class="field bs-f-min">Min<span class="input bs-input-wrap"><input type="number" name="min_percent" min="0" max="100" value="{{ f.min_percent }}" aria-label="Minimum percent of parts available"><span class="muted">%</span></span></label>
@@ -68,21 +69,22 @@
 <label class="field bs-f-theme">Theme<span class="input bs-input-wrap"><input type="text" name="theme" list="bs-themes" value="{{ f.theme or '' }}" placeholder="All" aria-label="Theme"></span><datalist id="bs-themes">{% for name in opts.themes %}<option value="{{ name }}">{% endfor %}</datalist></label>
 <div class="field bs-f-years"><span>Years</span><span class="input bs-input-wrap bs-range"><input type="number" name="year_from" value="{{ f.year_from or '' }}" placeholder="any" aria-label="From year"><span class="muted">–</span><input type="number" name="year_to" value="{{ f.year_to or '' }}" placeholder="any" aria-label="To year"></span></div>
 <div class="field bs-f-size"><span>Size</span><span class="input bs-input-wrap bs-range"><input type="number" name="size_from" min="0" value="{{ f.size_from or '' }}" placeholder="any" aria-label="Fewest parts"><span class="muted">–</span><input type="number" name="size_to" min="0" value="{{ f.size_to or '' }}" placeholder="any" aria-label="Most parts"></span></div>
-<div class="field bs-f-sort"><span>Sort</span><span class="input bs-sort">% available</span></div>
+<div class="field bs-f-sort"><span>Sort</span><span class="input bs-sort">Fewest missing</span></div>
 {% if shown.idle %}<button class="btn sm bs-start-btn" type="submit" data-bs-scan>Start scan</button>{% else %}<button class="btn sec sm" type="submit">Apply</button>{% endif %}
-{% if a %}<p class="cap2">{{ number(a.total) }} of {{ number(a.catalogue.sets) }} sets · {{ number(a.input.pieces) }} loose pieces counted · figures shown separately · swaps listed in the set, never in the %</p>{% endif %}
+{% if a %}<p class="cap2">{{ number(a.total) }} of {{ number(a.catalogue.sets) }} sets · {{ number(a.input.pieces) }} {{ "pieces counted" if params.copies else "loose pieces counted" }} · figures shown separately · swaps listed in the set, never in the %</p>{% endif %}
 </div></details>
 </form>
-{% if shown.idle %}<section class="card bs-start" data-bs-start><h2>No scan yet</h2><p>Set your filters, then start a scan. Build Scout counts the parts you hold loose against your sets and your wishes.</p><a class="btn bs-scan" href="{{ url_for('web.bw_build_scout') }}?{{ query(params, scan=1) }}" data-bs-scan>Start scan</a></section>
+{% if shown.idle %}<section class="card bs-start" data-bs-start><h2>No scan yet</h2><p>Compare your loose parts and minifigures with the set catalog.</p><a class="btn bs-scan" href="{{ url_for('web.bw_build_scout') }}?{{ query(params, scan=1) }}" data-bs-scan>Start scan</a></section>
 {% else %}
 <div class="bs-main">
 <div class="bs-list">
-{% if not shown.has_stock %}<p class="bs-empty">No loose parts to count yet. Add parts with Part Spotter or Add, then come back.</p>
-{% elif not shown.rows %}<p class="bs-empty">No set reaches {{ f.min_percent }}% of its parts from this stock. Lower the minimum or count more of the stock.</p>{% endif %}
-<div class="bs-rows" data-bs-rows>
+{% if not shown.has_stock %}<p class="bs-empty">No usable parts to count yet. Add loose parts or select a checked set.</p>
+{% elif not shown.rows %}<p class="bs-empty">No set reaches {{ f.min_percent }}% of its parts from these pieces. Lower the minimum or include more parts.</p>{% endif %}
+<div class="bs-rows" data-bs-rows aria-label="Build matches">
 {% for r in shown.rows %}<a class="bs-row{{ ' is-selected' if r.selected else '' }}" href="{{ url_for('web.bw_build_scout_set', item_id=r.set_item_id) }}{% set q = query(params) %}{% if q %}?{{ q }}{% endif %}" data-select="{{ url_for('web.bw_build_scout') }}?{{ query(params, set=r.set_item_id, page=params.page if params.page > 1 else none) }}" {% if r.selected %}aria-current="true"{% endif %}>
 {{ tile(r) }}
 <span class="bs-row-body"><span class="bs-name"><span class="mono bs-num">{{ r.number_text }}</span> <span class="bs-title">{{ toni_nowrap_tail(r.name or r.number_text) }}</span></span><span class="bs-meta">{{ r.theme or 'No theme' }}{% if r.year %} · {{ r.year }}{% endif %} · {{ parts_word(r.parts_total) }}</span>
+{% if not r.missing_parts and not r.missing_figures %}<strong class="bs-ready">Ready to build</strong>{% endif %}
 {{ bar(r.parts_available, r.parts_total) }}<span class="bartxt">{{ number(r.parts_available) }} of {{ number(r.parts_total) }} · {{ r.percent|round(0)|int }} %</span>
 <span class="mono bs-phone-line">{% if r.missing_parts %}{{ number(r.missing_parts) }} {{ 'part' if r.missing_parts == 1 else 'parts' }} missing{% else %}nothing missing{% endif %}{% if r.figures_required %} · {{ r.missing_figures }} of {{ r.figures_required }} figure{{ '' if r.figures_required == 1 else 's' }} missing{% else %} · no figures{% endif %}</span></span>
 <span class="bs-side"><span class="bs-missing">{% if r.missing_parts %}{{ number(r.missing_parts) }} {{ 'part' if r.missing_parts == 1 else 'parts' }} missing{% else %}nothing missing{% endif %}{% if r.figures_required %} · {{ r.missing_figures }} of {{ r.figures_required }} figure{{ '' if r.figures_required == 1 else 's' }} missing{% else %} · no figures{% endif %}</span>{% if r.cost and (r.cost.amount or r.cost.unpriced_lines) %}<span class="mono bs-cost">{{ cost_text(r.cost, approx=false) }}</span>{% endif %}</span></a>{% endfor %}
